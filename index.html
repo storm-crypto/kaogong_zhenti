@@ -176,11 +176,11 @@ input, select, textarea { font: inherit; color: inherit; }
 /* Topbar */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  height: 54px; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: 54px; padding: 0 12px;
   background: var(--paper); border-bottom: 1px solid var(--line);
 }
-.topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-btn {
   width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
   color: var(--muted); border: 1px solid transparent;
@@ -194,18 +194,18 @@ input, select, textarea { font: inherit; color: inherit; }
   font-weight: 800; font-size: 13px; letter-spacing: 0.02em;
 }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-text b { font-size: 15px; font-weight: 750; }
-.brand-text small { font-size: 11px; color: var(--muted); }
+.brand-text b { font-size: 14.5px; font-weight: 750; }
+.brand-text small { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 
 .view-nav {
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 2px;
   background: var(--soft); border: 1px solid var(--line); border-radius: 11px; padding: 3px;
   overflow-x: auto; scrollbar-width: none;
 }
 .view-nav::-webkit-scrollbar { display: none; }
 .view-nav button {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 8px;
-  font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .15s, color .15s;
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: background .15s, color .15s;
 }
 .view-nav button:hover { color: var(--ink); }
 .view-nav button.active { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm); }
@@ -216,8 +216,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .nav-badge.soft { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-bd); }
 
 .top-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 9px;
-  background: var(--soft); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--text);
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 8px;
+  background: var(--soft); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap;
 }
 .top-btn:hover { background: var(--soft-2); }
 
@@ -588,6 +588,138 @@ input, select, textarea { font: inherit; color: inherit; }
 .quiz-timer-box {
   display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12.5px; font-weight: 700;
   padding: 4px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line);
+}
+.quiz-timer-box.warn { background: var(--half-bg); border-color: var(--half-bd); color: var(--half); }
+.quiz-timer-box.over { background: var(--bad-bg); border-color: var(--bad-bd); color: var(--bad); }
+.q-cur-sec.warn { color: var(--half); }
+.q-cur-sec.over { color: var(--bad); }
+
+/* Live Per-Module Time Tracker Strip in Quiz Mode */
+.mod-timer-strip {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 11px; margin-bottom: 12px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 11px;
+}
+.mod-timer-strip-lbl { font-size: 11.5px; font-weight: 750; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+.mod-timer-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+  background: var(--m-bg); color: var(--m-c); border: 1px solid var(--m-bd);
+  transition: transform .1s, box-shadow .12s;
+}
+.mod-timer-pill:hover { background: var(--m-h); transform: translateY(-1px); }
+.mod-timer-pill.cur {
+  background: var(--m-s); color: #fff; border-color: var(--m-s);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+.mod-timer-pill .mt-time { font-family: var(--mono); font-weight: 800; }
+.mod-timer-pill .mt-sub { font-size: 10.5px; opacity: .82; font-family: var(--mono); }
+.mod-timer-pill.over-pace { outline: 1.5px solid var(--bad); }
+
+/* ================= TIME HUB VIEW (时间板块) ================= */
+.time-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.time-std-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 4px; }
+@media (max-width: 1020px) { .time-std-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .time-std-grid { grid-template-columns: 1fr; } }
+.time-std-card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px;
+  display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden;
+}
+.time-std-card.featured { border-color: var(--accent-bd); box-shadow: var(--shadow-sm); }
+.time-std-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.time-std-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+.time-std-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.time-std-box {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px;
+}
+.time-std-box small { display: block; font-size: 11px; color: var(--muted); font-weight: 650; }
+.time-std-box b { font-size: 16px; font-family: var(--mono); color: var(--ink); }
+.time-std-box span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* Stacked Timeline Blueprint Bar */
+.pace-timeline {
+  display: flex; width: 100%; height: 26px; border-radius: 10px; overflow: hidden;
+  background: var(--soft-2); border: 1px solid var(--line); margin: 10px 0 12px;
+}
+.pace-seg {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 750; color: #fff; white-space: nowrap; overflow: hidden;
+  padding: 0 4px; background: var(--m-s, #64748b); border-right: 1px solid rgba(255,255,255,0.28);
+  transition: filter .12s;
+}
+.pace-seg:last-child { border-right: 0; }
+.pace-seg:hover { filter: brightness(1.08); }
+.pace-seg.card-seg { background: #64748b; }
+
+/* Per-Module Actual Time Tracking Cards */
+.mod-time-row {
+  display: grid; grid-template-columns: 104px 1fr 175px auto; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line);
+  border-left: 4px solid var(--m-c); background: var(--paper); margin-bottom: 8px;
+}
+.mod-time-name { display: flex; flex-direction: column; gap: 2px; }
+.mod-time-name b { font-size: 13.5px; color: var(--m-c); }
+.mod-time-name small { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.mod-time-bar-wrap { position: relative; display: flex; flex-direction: column; gap: 5px; }
+.mod-time-track {
+  position: relative; height: 12px; border-radius: 99px; background: var(--soft-2); overflow: visible;
+}
+.mod-time-fill {
+  height: 100%; border-radius: 99px; background: var(--m-s); transition: width .2s;
+}
+.mod-time-fill.ok { background: var(--ok); }
+.mod-time-fill.half { background: var(--half); }
+.mod-time-fill.bad { background: var(--bad); }
+.mod-time-target-line {
+  position: absolute; top: -3px; bottom: -3px; width: 2.5px; border-radius: 2px;
+  background: var(--ink); z-index: 2;
+}
+.mod-time-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+.mod-time-nums { font-family: var(--mono); font-size: 12px; text-align: right; display: flex; flex-direction: column; gap: 2px; }
+.mod-time-nums b { font-size: 13.5px; color: var(--ink); }
+
+/* Standalone Exam Stopwatch / Countdown Widget */
+.exam-clock-card {
+  background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent);
+  border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.exam-clock-display {
+  text-align: center; padding: 14px 12px; border-radius: 12px;
+  background: var(--soft); border: 1px solid var(--line);
+}
+.exam-clock-digits {
+  font-family: var(--mono); font-size: 38px; font-weight: 850; letter-spacing: 0.04em;
+  line-height: 1.15; color: var(--ink);
+}
+.exam-clock-display.warn { background: var(--half-bg); border-color: var(--half-bd); }
+.exam-clock-display.warn .exam-clock-digits { color: var(--half); }
+.exam-clock-display.over { background: var(--bad-bg); border-color: var(--bad-bd); }
+.exam-clock-display.over .exam-clock-digits { color: var(--bad); }
+.exam-clock-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.exam-clock-controls { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+/* Shenlun inline timer bar */
+.sl-timer-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 9px 14px; margin-bottom: 12px;
+  background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  border-radius: 12px;
+}
+.sl-timer-digits { font-family: var(--mono); font-size: 16px; font-weight: 800; color: var(--ink); }
+.sl-timer-digits.warn { color: var(--half); }
+.sl-timer-digits.over { color: var(--bad); }
+
+/* Session per-module chips */
+.sess-mod-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.sess-mod-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; font-family: var(--mono);
+  background: var(--m-bg); color: var(--m-c); border: 1px solid var(--m-bd);
+}
+
+@media (max-width: 780px) {
+  .mod-time-row { grid-template-columns: 1fr; gap: 8px; }
+  .mod-time-nums { text-align: left; }
 }
 .quiz-progress-bar { height: 5px; background: var(--soft-2); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
 .quiz-progress-bar > span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
@@ -1193,6 +1325,7 @@ input, select, textarea { font: inherit; color: inherit; }
     <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
   </svg>
 
@@ -1214,6 +1347,7 @@ input, select, textarea { font: inherit; color: inherit; }
       <button type="button" data-view="list"><svg class="icon"><use href="#i-list"/></svg>题目清单</button>
       <button type="button" data-view="quiz"><svg class="icon"><use href="#i-play"/></svg>刷题模式<span class="nav-badge" id="wrongNavBadge" hidden></span></button>
       <button type="button" data-view="shenlun"><svg class="icon"><use href="#i-book"/></svg>申论真题<span class="nav-badge soft" id="slNavBadge"></span></button>
+      <button type="button" data-view="time"><svg class="icon"><use href="#i-timer"/></svg>时间板块</button>
       <button type="button" data-view="history"><svg class="icon"><use href="#i-clock"/></svg>做题记录<span class="nav-badge soft" id="histNavBadge" hidden></span></button>
       <button type="button" data-view="analysis"><svg class="icon"><use href="#i-chart"/></svg>年度分析</button>
     </nav>
@@ -1297,6 +1431,7 @@ input, select, textarea { font: inherit; color: inherit; }
       <section class="view-pane" id="view-list" hidden></section>
       <section class="view-pane" id="view-quiz" hidden></section>
       <section class="view-pane" id="view-shenlun" hidden></section>
+      <section class="view-pane" id="view-time" hidden></section>
       <section class="view-pane" id="view-history" hidden></section>
       <section class="view-pane" id="view-analysis" hidden></section>
     </main>
@@ -2089,6 +2224,7 @@ input, select, textarea { font: inherit; color: inherit; }
     drawerId: null,
     drawerContextIds: [],
     drawerRevealed: false,
+    drawerOpenedAt: 0,
     // Note UI state
     noteUi: {
       drawer: { open: false, mode: 'preview' },
@@ -2101,10 +2237,34 @@ input, select, textarea { font: inherit; color: inherit; }
     lobbyTopic: '',
     lobbyFilter: 'all', // 'all' | 'todo' | 'wrong'
     lobbyLimit: '0',
+    lobbyLimitMin: 'auto', // 'auto' | '0' | '120' | '90' | '60' | '30' | '25' | '20' | '15' | '10'
     lobbyMode: store.prefs.quizMode || 'instant',
     lobbyShuffle: !!store.prefs.quizShuffle,
     // Active quiz session
-    quiz: null, // { title, ids, idx, mode, picked, revealed, qSecs, submitted, sec, qStartSec, timerPaused, hideTimer, timerHandle, showSheet }
+    quiz: null, // { title, ids, idx, mode, picked, revealed, qSecs, submitted, sec, qStartSec, limitSec, timerDisplay, timerPaused, hideTimer, timerHandle, showSheet, modOrder, modTargetSecs, warned10, warnedOver }
+    // Time hub state
+    timeRange: 'all',       // 'all' | 'today' | '7d' | '30d'
+    timeBlueprint: 'gk_fs', // 'gk_fs' | 'gk_ds' | 'gd' | 'sz' | 'lk' | 'sl_gk' | 'sl_gd'
+    examClock: {
+      label: '国考行测模考',
+      totalSec: 7200,
+      remainSec: 7200,
+      elapsedSec: 0,
+      mode: 'down', // 'down' | 'up'
+      running: false,
+      sound: true,
+      warned: false,
+      handle: null,
+    },
+    // Shenlun timer
+    slTimer: {
+      paperId: '',
+      totalSec: 10800,
+      remainSec: 10800,
+      running: false,
+      warned: false,
+      handle: null,
+    },
     // Shenlun state
     slPaperId: '',
     slSearch: '',
@@ -2181,6 +2341,293 @@ input, select, textarea { font: inherit; color: inherit; }
     const r = s % 60;
     const pad = n => String(n).padStart(2, '0');
     return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+  }
+
+  function fmtMinSec(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    if (s < 60) return `${s}秒`;
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return r > 0 ? `${h}时${m}分${r}秒` : `${h}时${m}分`;
+    return r > 0 ? `${m}分${r}秒` : `${m}分钟`;
+  }
+
+  /* ================= EXAM TIME STANDARDS & PACING ENGINE ================= */
+  const MODULE_TARGET_SEC = {
+    zz: 25, // 政治理论：25秒/题（国考20题≈8分，广东10题≈4分）
+    cs: 30, // 常识判断：30秒/题（会就秒选，不纠缠）
+    yy: 55, // 言语理解：55秒/题（国考30题≈28分，广东15题≈14分）
+    pd: 55, // 判断推理：55秒/题（图推30秒卡壳即跳）
+    kx: 60, // 科学推理（广东专属）：60秒/题
+    zl: 75, // 资料分析：75秒/题（4篇20题≈25分，性价比最高）
+    sl: 75, // 数量关系：75秒/题（挑简单题稳拿，超90秒果断放）
+  };
+
+  const EXAM_STANDARDS = [
+    {
+      id: 'gk_fs',
+      title: '国考 · 副省级',
+      tag: '国家公务员',
+      featured: true,
+      xcMin: 120,
+      xcCount: '135 题',
+      xcSlot: '上午 09:00–11:00',
+      xcPace: '均 53s/题（扣涂卡 49s）',
+      slMin: 180,
+      slSlot: '下午 14:00–17:00',
+      note: '比地市级多 5 道数量关系，含篇章阅读，时间压迫感最强',
+    },
+    {
+      id: 'gk_ds',
+      title: '国考 · 地市 / 行政执法',
+      tag: '国家公务员',
+      featured: true,
+      xcMin: 120,
+      xcCount: '130 题',
+      xcSlot: '上午 09:00–11:00',
+      xcPace: '均 55s/题（扣涂卡 51s）',
+      slMin: 180,
+      slSlot: '下午 14:00–17:00',
+      note: '数量 10 题，逻辑含“一拖五”材料题，务必预留 8–10 分钟涂卡',
+    },
+    {
+      id: 'gd',
+      title: '广东省考（含广深统一）',
+      tag: '独立命题 · 短平快',
+      featured: true,
+      xcMin: 90,
+      xcCount: '90 题',
+      xcSlot: '下午 14:00–15:30',
+      xcPace: '均 60s/题（扣涂卡 57s）',
+      slMin: 150,
+      slSlot: '下午 16:15–18:45',
+      note: '2024起合卷 90 题/90 分钟，含 5 题科学推理与数字推理，广深均参加省考统考',
+    },
+    {
+      id: 'sz',
+      title: '深圳市考（历史独立卷）',
+      tag: '2008–2025 卷库',
+      featured: false,
+      xcMin: 90,
+      xcCount: '100 题',
+      xcSlot: '90 分钟 100 题',
+      xcPace: '均 54s/题（扣涂卡 51s）',
+      slMin: 150,
+      slSlot: '150 分钟',
+      note: '单题节奏快于省考 90 题卷；2026 起并入广东省考统一笔试',
+    },
+    {
+      id: 'gz',
+      title: '广州市考（历史独立卷）',
+      tag: '2012–2018 卷库',
+      featured: false,
+      xcMin: 90,
+      xcCount: '100 题',
+      xcSlot: '90 分钟 100 题',
+      xcPace: '均 54s/题',
+      slMin: 120,
+      slSlot: '120 分钟（早期标准）',
+      note: '历史单列卷题量 100 题/90 分钟，现已统一并入广东省考',
+    },
+    {
+      id: 'lk',
+      title: '全国多数省考联考',
+      tag: '全国省考通用参考',
+      featured: false,
+      xcMin: 120,
+      xcCount: '120–125 题',
+      xcSlot: '上午 09:00–11:00',
+      xcPace: '均 58–60s/题',
+      slMin: 150,
+      slSlot: '下午 14:00–16:30',
+      note: '全国联考及江苏/浙江等多数省份行测 120 分钟，申论多为 150 分钟（少数省 180 分钟）',
+    },
+  ];
+
+  const PACE_BLUEPRINTS = {
+    gk_fs: {
+      name: '国考副省级 · 行测 120 分钟（135 题）',
+      totalMin: 120,
+      region: '国考',
+      ptype: '副省级',
+      kind: 'xc',
+      orderTip: '推荐顺序：政治/常识（热身）→ 言语 → 资料分析 → 判断推理 → 数量关系（挑简单题），每做完1–2个板块顺手涂卡',
+      items: [
+        { mod: 'zz', name: '政治理论', count: '20 题', min: 8, perSec: 24, tip: '靠日常积累秒选，会就会，绝不纠结' },
+        { mod: 'cs', name: '常识判断', count: '15 题', min: 7, perSec: 28, tip: '快速扫过，把时间留给高分值计算推理模块' },
+        { mod: 'yy', name: '言语理解', count: '30 题', min: 28, perSec: 56, tip: '抓主旨看逻辑，纠结选项先标第一印象，切忌反复回读' },
+        { mod: 'pd', name: '判断推理', count: '35 题', min: 32, perSec: 55, tip: '图形推理 30 秒无思路果断跳过，稳拿定义、类比与逻辑' },
+        { mod: 'zl', name: '资料分析', count: '20 题', min: 25, perSec: 75, tip: '4 篇每篇控在 6 分钟内，行测性价比最高，务必拿 85%+ 正确率' },
+        { mod: 'sl', name: '数量关系', count: '15 题', min: 12, perSec: 48, tip: '挑工程/利润/容斥等 5–7 道基础题稳拿，其余统一蒙高频项' },
+        { mod: 'card', name: '涂卡与复核', count: '135 格', min: 8, perSec: 0, tip: '分模块随手涂卡防串行，最后 3 分钟检查漏涂与标记题' },
+      ],
+    },
+    gk_ds: {
+      name: '国考地市/行政执法 · 行测 120 分钟（130 题）',
+      totalMin: 120,
+      region: '国考',
+      ptype: '地市级',
+      kind: 'xc',
+      orderTip: '地市/执法卷数量仅 10 题，逻辑含“一拖五”，整体时间比副省宽裕约 3–5 分钟',
+      items: [
+        { mod: 'zz', name: '政治理论', count: '20 题', min: 8, perSec: 24, tip: '开局热身，控在 8 分钟以内完成' },
+        { mod: 'cs', name: '常识判断', count: '15 题', min: 7, perSec: 28, tip: '快速作答，不恋战' },
+        { mod: 'yy', name: '言语理解', count: '30 题', min: 28, perSec: 56, tip: '逻辑填空 + 片段阅读保持均速 55 秒/题' },
+        { mod: 'pd', name: '判断推理', count: '35 题', min: 32, perSec: 55, tip: '“一拖五”优先画表格/连线，5 题总计控在 6–7 分钟' },
+        { mod: 'zl', name: '资料分析', count: '20 题', min: 25, perSec: 75, tip: '核心提分仓，先看问题再找数，速算截位直除' },
+        { mod: 'sl', name: '数量关系', count: '10 题', min: 10, perSec: 60, tip: '保底稳做 4–6 道简单题，难题不硬磕' },
+        { mod: 'card', name: '涂卡与复核', count: '130 格', min: 10, perSec: 0, tip: '留足涂卡时间，确保已做题目颗粒归仓' },
+      ],
+    },
+    gd: {
+      name: '广东省考统考 · 行测 90 分钟（90 题，含广深）',
+      totalMin: 90,
+      region: '广东',
+      ptype: '统考',
+      kind: 'xc',
+      orderTip: '广东卷仅 90 分钟！资料 20 题 + 数量 15 题（含数推）占比极高，切忌在政治/常识耗时',
+      items: [
+        { mod: 'zz', name: '政治理论', count: '10 题', min: 4, perSec: 24, tip: '秒选热身，严格控制在 4 分钟内' },
+        { mod: 'cs', name: '常识应用', count: '5 题', min: 3, perSec: 36, tip: '题量少，速战速决' },
+        { mod: 'yy', name: '言语理解', count: '15 题', min: 14, perSec: 56, tip: '保持 55 秒/题节奏，快速过关' },
+        { mod: 'sl', name: '数量关系', count: '15 题', min: 15, perSec: 60, tip: '5 道数字推理 4 分钟拿下，10 道数学运算挑会做的做' },
+        { mod: 'pd', name: '判断推理', count: '20 题', min: 19, perSec: 57, tip: '广东不考类比，集中精力攻图推与逻辑判断' },
+        { mod: 'kx', name: '科学推理', count: '5 题', min: 5, perSec: 60, tip: '广东特色（物理/化学/生物），画受力图/光路图稳拿分' },
+        { mod: 'zl', name: '资料分析', count: '20 题', min: 25, perSec: 75, tip: '占总分比重极高！务必完整做完 4 篇材料' },
+        { mod: 'card', name: '涂卡预留', count: '90 格', min: 5, perSec: 0, tip: '每完成一大板块即涂卡，避免 90 分钟到点来不及涂' },
+      ],
+    },
+    sz: {
+      name: '深圳市考历史卷 · 行测 90 分钟（100 题）',
+      totalMin: 90,
+      region: '深圳',
+      ptype: '统考',
+      kind: 'xc',
+      orderTip: '90 分钟 100 题节奏紧凑（均 54s/题），言语与常识题量相对更大，需压缩文字阅读时间',
+      items: [
+        { mod: 'zz', name: '政治理论', count: '15 题', min: 6, perSec: 24, tip: '24 秒/题速过' },
+        { mod: 'cs', name: '常识判断', count: '15 题', min: 6, perSec: 24, tip: '结合深圳特区政策积累秒选' },
+        { mod: 'yy', name: '言语理解', count: '25 题', min: 22, perSec: 53, tip: '快速抓关联词与文段结构' },
+        { mod: 'pd', name: '判断推理', count: '20 题', min: 18, perSec: 54, tip: '图形与事件排序要果断' },
+        { mod: 'zl', name: '资料分析', count: '15 题', min: 20, perSec: 80, tip: '3 篇材料每篇约 6.5 分钟，力争全对' },
+        { mod: 'sl', name: '数量关系', count: '10 题', min: 12, perSec: 72, tip: '含数字推理，优先秒掉数推和基础应用题' },
+        { mod: 'card', name: '涂卡预留', count: '100 格', min: 6, perSec: 0, tip: '分块涂卡，最后留 2 分钟兜底' },
+      ],
+    },
+    lk: {
+      name: '全国多数省考联考 · 行测 120 分钟（120 题参考）',
+      totalMin: 120,
+      region: 'all',
+      ptype: 'all',
+      kind: 'xc',
+      orderTip: '适用于多省联考及江苏/浙江等 120 分钟考区，节奏略宽于国考',
+      items: [
+        { mod: 'cs', name: '政治 + 常识', count: '20 题', min: 10, perSec: 30, tip: '10 分钟内结束战斗，绝不恋战' },
+        { mod: 'yy', name: '言语理解', count: '35 题', min: 30, perSec: 51, tip: '主旨与选词保持高专注度，不回头纠结' },
+        { mod: 'pd', name: '判断推理', count: '35 题', min: 32, perSec: 55, tip: '定义+类比提速，给逻辑判断留出空间' },
+        { mod: 'zl', name: '资料分析', count: '20 题', min: 25, perSec: 75, tip: '必拿高分模块，切忌放到最后赶时间' },
+        { mod: 'sl', name: '数量关系', count: '10 题', min: 13, perSec: 78, tip: '挑 5–7 题稳做，提升行测上限' },
+        { mod: 'card', name: '涂卡与复核', count: '120 格', min: 10, perSec: 0, tip: '边做边涂更稳妥' },
+      ],
+    },
+    sl_gk: {
+      name: '国考申论 · 180 分钟（3 小时标准配速）',
+      totalMin: 180,
+      region: '国考',
+      kind: 'sl',
+      orderTip: '先看题目再读材料！每道小题严格按字数格控制时间，务必给大作文留足 60–65 分钟',
+      items: [
+        { mod: 'cs', name: '审题与精读材料', count: '通读勾画', min: 35, perSec: 0, tip: '先看全部题干划关键词，再带问题精读材料、标注要点序号' },
+        { mod: 'yy', name: '小题 1–2（概括/分析）', count: '2 道小题', min: 35, perSec: 0, tip: '每题 15–18 分钟，直接提炼材料高频词，前置总括句' },
+        { mod: 'pd', name: '小题 3–4（对策/公文）', count: '2 道小题', min: 45, perSec: 0, tip: '公文注意格式与称谓，按“背景-主体-结尾”分条踩点' },
+        { mod: 'zl', name: '大作文审题立意提纲', count: '总分论点', min: 15, perSec: 0, tip: '精准找准总论点与 3 个分论点，打好开头/结尾/案例提纲' },
+        { mod: 'sl', name: '大作文正文撰写', count: '1000–1200字', min: 45, perSec: 0, tip: '每分钟写 25–30 字，保持卷面工整、段落清晰、紧扣材料' },
+        { mod: 'card', name: '全卷复核检查', count: '错字/格式', min: 5, perSec: 0, tip: '检查标题、标点、字数底线及漏写格式' },
+      ],
+    },
+    sl_gd: {
+      name: '广东省考 / 多数省考申论 · 150 分钟（2.5 小时配速）',
+      totalMin: 150,
+      region: '广东',
+      kind: 'sl',
+      orderTip: '比国考少 30 分钟，压缩阅读与小题耗时是关键，防止大作文写不完！',
+      items: [
+        { mod: 'cs', name: '审题与定位材料', count: '快速勾画', min: 25, perSec: 0, tip: '紧盯题干限定材料范围，边读边用铅笔归类要点' },
+        { mod: 'yy', name: '前期小题作答', count: '2–3 道小题', min: 60, perSec: 0, tip: '严格每 100 字控在 4–5 分钟内，概括精准不啰嗦' },
+        { mod: 'zl', name: '大作文提纲构思', count: '总分论点', min: 12, perSec: 0, tip: '紧扣广东政策语境与给定材料主旨，迅速定稿提纲' },
+        { mod: 'sl', name: '大作文正文写作', count: '800–1000字', min: 48, perSec: 0, tip: '保证字数达标、字迹清晰、每段首句亮明分论点' },
+        { mod: 'card', name: '检查收尾', count: '复核', min: 5, perSec: 0, tip: '检查错别字、标题与卷面整洁度' },
+      ],
+    },
+  };
+
+  function getPaperTimeLimitMin(paper) {
+    if (!paper) return 120;
+    if (paper.region === '国考') return 120;
+    if (paper.region === '广东' || paper.region === '深圳' || paper.region === '广州') return 90;
+    return 120;
+  }
+
+  function getShenlunTimeLimitMin(paper) {
+    if (!paper) return 150;
+    if (paper.region === '国考') return 180;
+    if (paper.region === '广州') return 120;
+    return 150; // 广东、深圳及全国多数省考
+  }
+
+  function getRegionAvgTargetSec(region) {
+    if (region === '广东') return 60;
+    if (region === '深圳' || region === '广州') return 54;
+    return 53; // 国考标准
+  }
+
+  function computeRecommendedLimitSec(ids) {
+    if (!ids || !ids.length) return 0;
+    let sum = 0;
+    for (const id of ids) {
+      const q = Q_MAP.get(id);
+      sum += (q && MODULE_TARGET_SEC[q.mod]) ? MODULE_TARGET_SEC[q.mod] : 55;
+    }
+    return Math.max(60, Math.ceil(sum / 60) * 60);
+  }
+
+  function playTimerBeep() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      [880, 1174.66].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.18);
+        gain.gain.setValueAtTime(0.08, now + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.18);
+        osc.stop(now + i * 0.18 + 0.3);
+      });
+    } catch {}
+  }
+
+  function getQuizLiveModElapsed(qz) {
+    const out = {};
+    if (!qz) return out;
+    const curId = qz.ids[qz.idx];
+    const curDelta = Math.max(0, qz.sec - qz.qStartSec);
+    for (const id of qz.ids) {
+      const q = Q_MAP.get(id);
+      if (!q) continue;
+      if (!out[q.mod]) out[q.mod] = { total: 0, done: 0, sec: 0, targetSec: 0 };
+      out[q.mod].total++;
+      out[q.mod].targetSec += (MODULE_TARGET_SEC[q.mod] || 55);
+      if (qz.picked[id]) out[q.mod].done++;
+      out[q.mod].sec += (qz.qSecs[id] || 0) + (id === curId ? curDelta : 0);
+    }
+    return out;
   }
 
   function getStreak(qid) {
@@ -3252,7 +3699,7 @@ input, select, textarea { font: inherit; color: inherit; }
                 <span>${p.year} ${esc(p.ptype)}</span>
               </div>
               <div class="wall-paper-sub">
-                <span>${p.qCount}题</span>
+                <span>${p.qCount}题 · ${getPaperTimeLimitMin(p)}分</span>
                 ${acc.done ? `<span style="color:var(--ok)">${acc.done}刷 ${acc.rate}%</span>` : '<span>未刷</span>'}
                 <button type="button" class="btn xs soft" data-start-paper="${esc(p.id)}">整卷刷</button>
               </div>
@@ -3286,7 +3733,7 @@ input, select, textarea { font: inherit; color: inherit; }
         const pid = b.getAttribute('data-start-paper');
         const p = PAPER_MAP[pid];
         const ids = (qsByPaper[pid] || []).map(q => q.id);
-        startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype} · 整卷${ids.length}题）`, ids, state.lobbyMode, false);
+        startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype} · 整卷${ids.length}题）`, ids, state.lobbyMode, false, { paper: p });
       });
     });
 
@@ -3374,7 +3821,7 @@ input, select, textarea { font: inherit; color: inherit; }
     }
   }
 
-  function startQuizSession(title, ids, mode, shuffle) {
+  function startQuizSession(title, ids, mode, shuffle, opts = {}) {
     if (!ids || !ids.length) { showToast('没有可开刷的题目'); return; }
     stopQuizTimer();
     let list = [...ids];
@@ -3384,6 +3831,29 @@ input, select, textarea { font: inherit; color: inherit; }
         [list[i], list[j]] = [list[j], list[i]];
       }
     }
+    let limitSec = 0;
+    if (typeof opts.limitSec === 'number') {
+      limitSec = Math.max(0, opts.limitSec);
+    } else if (opts.paper) {
+      limitSec = getPaperTimeLimitMin(opts.paper) * 60;
+    } else if (state.lobbyLimitMin === '0') {
+      limitSec = 0;
+    } else if (Number(state.lobbyLimitMin) > 0) {
+      limitSec = Number(state.lobbyLimitMin) * 60;
+    } else {
+      limitSec = computeRecommendedLimitSec(list);
+    }
+
+    const modOrder = [];
+    const modSet = new Set();
+    const modTargetSecs = {};
+    for (const id of list) {
+      const q = Q_MAP.get(id);
+      if (!q) continue;
+      if (!modSet.has(q.mod)) { modSet.add(q.mod); modOrder.push(q.mod); }
+      modTargetSecs[q.mod] = (modTargetSecs[q.mod] || 0) + (MODULE_TARGET_SEC[q.mod] || 55);
+    }
+
     state.quiz = {
       title,
       ids: list,
@@ -3395,21 +3865,75 @@ input, select, textarea { font: inherit; color: inherit; }
       submitted: false,
       sec: 0,
       qStartSec: 0,
+      limitSec,
+      timerDisplay: limitSec > 0 ? 'down' : 'up',
       timerPaused: false,
       hideTimer: false,
       showSheet: true,
+      modOrder,
+      modTargetSecs,
+      warned10: false,
+      warnedOver: false,
       timerHandle: null,
     };
     state.quiz.timerHandle = setInterval(() => {
-      if (!state.quiz || state.quiz.timerPaused || state.quiz.submitted) return;
-      state.quiz.sec++;
+      const qz = state.quiz;
+      if (!qz || qz.timerPaused || qz.submitted) return;
+      qz.sec++;
       const totalEl = document.getElementById('quizTotalTimer');
+      const totalLbl = document.getElementById('quizTotalLabel');
+      const timerBox = document.getElementById('quizTimerBox');
       const curEl = document.getElementById('quizCurTimer');
-      if (totalEl && !state.quiz.hideTimer) totalEl.textContent = fmtSec(state.quiz.sec);
-      if (curEl && !state.quiz.hideTimer) {
-        const curId = state.quiz.ids[state.quiz.idx];
-        const elapsed = (state.quiz.qSecs[curId] || 0) + (state.quiz.sec - state.quiz.qStartSec);
+      const curId = qz.ids[qz.idx];
+      const curQ = Q_MAP.get(curId);
+      const curTarget = (curQ && MODULE_TARGET_SEC[curQ.mod]) || 55;
+      const elapsed = (qz.qSecs[curId] || 0) + (qz.sec - qz.qStartSec);
+
+      // Countdown warning & overtime alerts
+      if (qz.limitSec > 0) {
+        const rem = qz.limitSec - qz.sec;
+        if (!qz.warned10 && qz.limitSec >= 1800 && rem <= 600 && rem > 0) {
+          qz.warned10 = true;
+          playTimerBeep();
+          showToast('⏰ 距离考试结束还剩 10 分钟，请注意涂卡与收尾！');
+        }
+        if (!qz.warnedOver && rem <= 0) {
+          qz.warnedOver = true;
+          playTimerBeep();
+          showToast('🔔 规定时间已到！可立即交卷查看各板块耗时报告');
+        }
+        if (timerBox) {
+          timerBox.classList.toggle('over', rem <= 0);
+          timerBox.classList.toggle('warn', rem > 0 && rem <= Math.min(600, Math.round(qz.limitSec * 0.15)));
+        }
+        if (totalEl && !qz.hideTimer) {
+          if (qz.timerDisplay === 'down') {
+            if (totalLbl) totalLbl.textContent = rem >= 0 ? '剩' : '超时';
+            totalEl.textContent = rem >= 0 ? fmtSec(rem) : `+${fmtSec(-rem)}`;
+          } else {
+            if (totalLbl) totalLbl.textContent = '总';
+            totalEl.textContent = fmtSec(qz.sec);
+          }
+        }
+      } else if (totalEl && !qz.hideTimer) {
+        if (totalLbl) totalLbl.textContent = '总';
+        totalEl.textContent = fmtSec(qz.sec);
+      }
+
+      if (curEl && !qz.hideTimer) {
         curEl.textContent = `${elapsed}s`;
+        curEl.classList.toggle('over', elapsed > Math.round(curTarget * 1.25));
+        curEl.classList.toggle('warn', elapsed > curTarget && elapsed <= Math.round(curTarget * 1.25));
+      }
+
+      // Live update per-module elapsed stopwatch pill for current module
+      if (curQ && !qz.hideTimer) {
+        const liveMods = getQuizLiveModElapsed(qz);
+        const ms = liveMods[curQ.mod];
+        const mEl = document.getElementById(`modTimerVal-${curQ.mod}`);
+        const pillEl = document.getElementById(`modTimerPill-${curQ.mod}`);
+        if (mEl && ms) mEl.textContent = fmtSec(ms.sec);
+        if (pillEl && ms) pillEl.classList.toggle('over-pace', ms.sec > ms.targetSec);
       }
     }, 1000);
     state.view = 'quiz';
@@ -3457,10 +3981,46 @@ input, select, textarea { font: inherit; color: inherit; }
     const revealed = qz.mode === 'study' || !!qz.revealed[qid];
     const mat = q.matId && MAT_MAP[q.matId] ? MAT_MAP[q.matId] : null;
     const curElapsed = (qz.qSecs[qid] || 0) + (qz.sec - qz.qStartSec);
+    const curTarget = MODULE_TARGET_SEC[q.mod] || 55;
     const pct = Math.round(((qz.idx + 1) / qz.ids.length) * 100);
     const doneCnt = Object.keys(qz.picked).length;
+    const liveMods = getQuizLiveModElapsed(qz);
+    const hasLimit = qz.limitSec > 0;
+    const remSec = hasLimit ? (qz.limitSec - qz.sec) : 0;
+    const timerBoxCls = [
+      'quiz-timer-box',
+      hasLimit && remSec <= 0 ? 'over' : (hasLimit && remSec <= Math.min(600, Math.round(qz.limitSec * 0.15)) ? 'warn' : ''),
+    ].filter(Boolean).join(' ');
+    const curSecCls = [
+      'q-cur-sec',
+      curElapsed > Math.round(curTarget * 1.25) ? 'over' : (curElapsed > curTarget ? 'warn' : ''),
+    ].filter(Boolean).join(' ');
+    const totalLblText = (hasLimit && qz.timerDisplay === 'down') ? (remSec >= 0 ? '剩' : '超时') : '总';
+    const totalValText = qz.hideTimer
+      ? '••:••'
+      : ((hasLimit && qz.timerDisplay === 'down')
+        ? (remSec >= 0 ? fmtSec(remSec) : `+${fmtSec(-remSec)}`)
+        : fmtSec(qz.sec));
 
     const stageCls = mat ? 'quiz-stage has-material' : (qz.showSheet ? 'quiz-stage' : 'quiz-stage no-sheet');
+
+    // Live per-module elapsed stopwatch strip
+    const modStripHtml = qz.modOrder && qz.modOrder.length ? `
+      <div class="mod-timer-strip" title="实时追踪你在每个板块的累计做题用时（点击板块可直跳该板块未答题）">
+        <span class="mod-timer-strip-lbl">⏱ 分板块用时：</span>
+        ${qz.modOrder.map(mid => {
+          const m = MOD_MAP[mid];
+          const ms = liveMods[mid] || { total: 0, done: 0, sec: 0, targetSec: 60 };
+          const isCur = q.mod === mid;
+          const isOver = ms.sec > ms.targetSec;
+          return `<button type="button" id="modTimerPill-${mid}" class="mod-timer-pill ${isCur ? 'cur' : ''} ${isOver ? 'over-pace' : ''}" data-mod="${mid}" data-qz-jump-mod="${mid}" title="${esc(m?.name || mid)}：已答 ${ms.done}/${ms.total} 题 · 建议总用时约 ${Math.ceil(ms.targetSec / 60)} 分钟">
+            <span>${esc(m?.short || mid)}</span>
+            <span class="mt-time" id="modTimerVal-${mid}">${qz.hideTimer ? '••:••' : fmtSec(ms.sec)}</span>
+            <span class="mt-sub">${ms.done}/${ms.total}</span>
+          </button>`;
+        }).join('')}
+        ${hasLimit ? `<span style="margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)">限时 ${Math.round(qz.limitSec / 60)} 分</span>` : ''}
+      </div>` : '';
 
     // Sibling questions sharing the same material inside this session
     let matSibHtml = '';
@@ -3488,9 +4048,10 @@ input, select, textarea { font: inherit; color: inherit; }
             <button type="button" class="${qz.mode === 'exam' ? 'active' : ''}" data-qz-mode="exam">模考交卷</button>
             <button type="button" class="${qz.mode === 'study' ? 'active' : ''}" data-qz-mode="study">背题</button>
           </div>
-          <div class="quiz-timer-box">
-            <span>总 <b id="quizTotalTimer">${qz.hideTimer ? '••:••' : fmtSec(qz.sec)}</b></span>
-            <span>· 本题 <b id="quizCurTimer">${qz.hideTimer ? '••' : curElapsed + 's'}</b></span>
+          <div class="${timerBoxCls}" id="quizTimerBox">
+            <span><span id="quizTotalLabel">${totalLblText}</span> <b id="quizTotalTimer">${totalValText}</b></span>
+            <span>· 本题 <b id="quizCurTimer" class="${curSecCls}">${qz.hideTimer ? '••' : curElapsed + 's'}</b><small style="opacity:.68;font-weight:600">/${curTarget}s</small></span>
+            ${hasLimit ? `<button type="button" class="link-btn" id="qzTimerModeBtn" title="切换倒计时 / 正计时显示">${qz.timerDisplay === 'down' ? '倒' : '正'}</button>` : ''}
             <button type="button" class="link-btn" id="qzPauseBtn">${qz.timerPaused ? '继续' : '暂停'}</button>
             <button type="button" class="link-btn" id="qzHideTimerBtn">${qz.hideTimer ? '显' : '隐'}</button>
           </div>
@@ -3499,6 +4060,7 @@ input, select, textarea { font: inherit; color: inherit; }
       </div>
 
       <div class="quiz-progress-bar"><span style="width:${pct}%"></span></div>
+      ${modStripHtml}
 
       <div class="${stageCls}">
         ${mat ? `<div class="quiz-material-pane" data-mod="${q.mod}">
@@ -3557,6 +4119,10 @@ input, select, textarea { font: inherit; color: inherit; }
       saveStore();
       renderQuizView();
     }));
+    pane.querySelector('#qzTimerModeBtn')?.addEventListener('click', () => {
+      qz.timerDisplay = qz.timerDisplay === 'down' ? 'up' : 'down';
+      renderQuizView();
+    });
     pane.querySelector('#qzPauseBtn')?.addEventListener('click', () => { qz.timerPaused = !qz.timerPaused; renderQuizView(); });
     pane.querySelector('#qzHideTimerBtn')?.addEventListener('click', () => { qz.hideTimer = !qz.hideTimer; renderQuizView(); });
     pane.querySelector('#qzSubmitBtn')?.addEventListener('click', () => finishQuiz());
@@ -3566,6 +4132,12 @@ input, select, textarea { font: inherit; color: inherit; }
       else quizGo(qz.idx + 1);
     });
     pane.querySelectorAll('[data-qz-jump]').forEach(b => b.addEventListener('click', () => quizGo(Number(b.getAttribute('data-qz-jump')))));
+    pane.querySelectorAll('[data-qz-jump-mod]').forEach(b => b.addEventListener('click', () => {
+      const mid = b.getAttribute('data-qz-jump-mod');
+      let targetIdx = qz.ids.findIndex(id => Q_MAP.get(id)?.mod === mid && !qz.picked[id]);
+      if (targetIdx < 0) targetIdx = qz.ids.findIndex(id => Q_MAP.get(id)?.mod === mid);
+      if (targetIdx >= 0) quizGo(targetIdx);
+    }));
   }
 
   function renderQuizSheetHtml(qz) {
@@ -3593,12 +4165,25 @@ input, select, textarea { font: inherit; color: inherit; }
     if (!qz || qz.savedSessionId) return;
     let right = 0, wrong = 0, blank = 0;
     const wrongIds = [];
+    const modStats = {};
     for (const id of qz.ids) {
       const q = Q_MAP.get(id);
+      if (q) {
+        if (!modStats[q.mod]) modStats[q.mod] = { total: 0, done: 0, ok: 0, sec: 0, targetSec: 0 };
+        modStats[q.mod].total++;
+        modStats[q.mod].sec += (qz.qSecs[id] || 0);
+        modStats[q.mod].targetSec += (MODULE_TARGET_SEC[q.mod] || 55);
+      }
       const p = qz.picked[id];
       if (!p) { blank++; wrongIds.push(id); }
-      else if (q && p === q.ans) right++;
-      else { wrong++; wrongIds.push(id); }
+      else if (q && p === q.ans) {
+        right++;
+        if (q) { modStats[q.mod].done++; modStats[q.mod].ok++; }
+      } else {
+        wrong++;
+        wrongIds.push(id);
+        if (q) { modStats[q.mod].done++; }
+      }
     }
     const done = right + wrong;
     if (!done) return;
@@ -3616,7 +4201,9 @@ input, select, textarea { font: inherit; color: inherit; }
       blank,
       rate: Math.round((right / done) * 100),
       sec: qz.sec || 0,
+      limitSec: qz.limitSec || 0,
       avgSec: done ? Math.round((qz.sec || 0) / done) : 0,
+      modStats,
       qIds: qz.ids.slice(0, 200),
       wrongIds: wrongIds.slice(0, 200),
     });
@@ -3661,48 +4248,88 @@ input, select, textarea { font: inherit; color: inherit; }
     }
     const rate = qz.ids.length ? Math.round((right / qz.ids.length) * 100) : 0;
     const avgSec = qz.ids.length ? Math.round(qz.sec / qz.ids.length) : 0;
+    const limitDelta = qz.limitSec > 0 ? (qz.limitSec - qz.sec) : null;
+    const totalModSec = Object.values(byMod).reduce((a, b) => a + b.sec, 0) || qz.sec || 1;
+    const firstQ = Q_MAP.get(qz.ids[0]);
+    const refAvgSec = getRegionAvgTargetSec(firstQ ? firstQ.region : state.region);
 
     pane.innerHTML = `
-      <div class="card" style="max-width:920px;margin:0 auto">
+      <div class="card" style="max-width:960px;margin:0 auto">
         <div class="section-head">
           <div>
             <h2>刷题成绩单 · ${esc(qz.title)}</h2>
-            <div class="section-sub">总用时 ${fmtSec(qz.sec)} · 平均单题 ${avgSec} 秒</div>
+            <div class="section-sub">总用时 ${fmtSec(qz.sec)}${qz.limitSec > 0 ? ` / 规定限时 ${fmtSec(qz.limitSec)}（${limitDelta >= 0 ? `结余 ${fmtMinSec(limitDelta)}` : `超时 ${fmtMinSec(-limitDelta)}`}）` : ''} · 平均单题 ${avgSec} 秒</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${wrongIds.length ? `<button type="button" class="btn bad" id="repRetryWrongBtn">重刷错题/未答 (${wrongIds.length})</button>` : ''}
+            <button type="button" class="btn soft" id="repGoTimeBtn">⏱ 去时间板块看全局配速</button>
             <button type="button" class="btn primary" id="repBackLobbyBtn">返回刷题大厅</button>
           </div>
         </div>
         <div class="kpi-grid">
           <div class="kpi-card"><div class="k-label">总正确率</div><div class="k-val" style="color:var(--ok)">${rate}%</div><div class="k-sub">${right} / ${qz.ids.length} 题</div></div>
           <div class="kpi-card"><div class="k-label">答对 / 答错 / 未答</div><div class="k-val">${right} / <span style="color:var(--bad)">${wrong}</span> / ${blank}</div><div class="k-sub">已自动同步至错题状态</div></div>
-          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec}s</div><div class="k-sub">国考参考节奏：53s / 题</div></div>
+          <div class="kpi-card"><div class="k-label">总耗时${qz.limitSec > 0 ? ' vs 限时' : ''}</div><div class="k-val" style="color:${limitDelta !== null && limitDelta < 0 ? 'var(--bad)' : 'var(--ink)'}">${fmtSec(qz.sec)}</div><div class="k-sub">${qz.limitSec > 0 ? (limitDelta >= 0 ? `✓ 在 ${Math.round(qz.limitSec / 60)} 分钟限时内完成` : `⚠️ 超出限时 ${fmtMinSec(-limitDelta)}`) : '正计时模式'}</div></div>
+          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec}s</div><div class="k-sub">参考均速：≤ ${refAvgSec}s / 题</div></div>
         </div>
-        <h3 style="margin:14px 0 8px;font-size:14.5px">各模块表现与节奏</h3>
-        ${XC.modules.filter(m => byMod[m.id]).map(m => {
-          const b = byMod[m.id];
-          const r = Math.round((b.ok / b.total) * 100);
-          const ms = Math.round(b.sec / b.total);
-          return `<div class="bar-row" data-mod="${m.id}">
-            <span style="font-weight:700;color:var(--m-c)">${esc(m.short)} (${b.total})</span>
-            <div class="bar-track"><div class="bar-fill" style="width:${r}%"></div></div>
-            <span style="font-family:var(--mono);font-size:12px">${r}% · ${ms}s/题</span>
-          </div>`;
-        }).join('')}
+        <h3 style="margin:16px 0 8px;font-size:14.5px">⏱ 各板块耗时与正确率明细</h3>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>板块</th>
+                <th class="num">题数</th>
+                <th class="num">正确率</th>
+                <th class="num">本板块总用时</th>
+                <th class="num">时间占比</th>
+                <th class="num">均时 / 建议</th>
+                <th>控速诊断</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${XC.modules.filter(m => byMod[m.id]).map(m => {
+                const b = byMod[m.id];
+                const r = Math.round((b.ok / b.total) * 100);
+                const ms = b.done ? Math.round(b.sec / b.done) : Math.round(b.sec / b.total);
+                const tgt = MODULE_TARGET_SEC[m.id] || 55;
+                const share = Math.round((b.sec / totalModSec) * 100);
+                const badge = ms <= tgt
+                  ? '<span class="tag ok">⚡ 达标</span>'
+                  : (ms <= Math.round(tgt * 1.2)
+                    ? '<span class="tag half">🟡 略慢</span>'
+                    : '<span class="tag bad">🔴 超时</span>');
+                return `<tr data-mod="${m.id}">
+                  <td><span class="tag mod">${esc(m.short)}</span></td>
+                  <td class="num">${b.ok}/${b.total}</td>
+                  <td class="num" style="font-weight:750;color:${r >= 80 ? 'var(--ok)' : r >= 60 ? 'var(--half)' : 'var(--bad)'}">${r}%</td>
+                  <td class="num"><b>${fmtSec(b.sec)}</b></td>
+                  <td class="num">${share}%</td>
+                  <td class="num">${ms}s / <span style="color:var(--muted)">${tgt}s</span></td>
+                  <td>${badge}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
         <h3 style="margin:16px 0 8px;font-size:14.5px">逐题核对（点击打开抽屉看解析与记 AI 笔记）</h3>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${qz.ids.map((id, i) => {
             const q = Q_MAP.get(id);
             const p = qz.picked[id];
+            const s = qz.qSecs[id] || 0;
             const cls = !p ? 'btn xs' : (p === q.ans ? 'btn xs ok' : 'btn xs bad');
-            return `<button type="button" class="${cls}" data-rep-open="${esc(id)}">#${i + 1} ${p || '空'}/${q.ans}</button>`;
+            return `<button type="button" class="${cls}" data-rep-open="${esc(id)}" title="耗时 ${s} 秒">#${i + 1} ${p || '空'}/${q.ans}${s ? ` (${s}s)` : ''}</button>`;
           }).join('')}
         </div>
       </div>`;
 
     pane.querySelector('#repRetryWrongBtn')?.addEventListener('click', () => {
       startQuizSession(`错题重刷：${qz.title}`, wrongIds, 'instant', false);
+    });
+    pane.querySelector('#repGoTimeBtn')?.addEventListener('click', () => {
+      state.view = 'time';
+      syncViewNav();
+      renderAll();
     });
     pane.querySelector('#repBackLobbyBtn')?.addEventListener('click', () => {
       state.quiz = null; renderQuizView();
@@ -3742,7 +4369,7 @@ input, select, textarea { font: inherit; color: inherit; }
       <div class="section-head">
         <div>
           <h2>行测在线刷题工作台</h2>
-          <div class="section-sub">支持按考点专项直刷、120 分钟历年整卷模考、资料分析双栏沉浸作答与单题耗时追踪</div>
+          <div class="section-sub">支持按考点专项直刷、国考 120 分 / 广东·深圳 90 分自动限时倒计时、实时分板块耗时追踪与资料分析双栏沉浸作答</div>
         </div>
       </div>
 
@@ -3784,6 +4411,18 @@ input, select, textarea { font: inherit; color: inherit; }
                 <option value="exam" ${state.lobbyMode === 'exam' ? 'selected' : ''}>模考交卷</option>
                 <option value="study" ${state.lobbyMode === 'study' ? 'selected' : ''}>背题模式</option>
               </select>
+              <select id="lbLimitMin" title="刷题倒计时设置（整卷模考自动匹配国考120分/广东深圳90分）">
+                <option value="auto" ${state.lobbyLimitMin === 'auto' ? 'selected' : ''}>⏱ 智能推荐倒计时</option>
+                <option value="0" ${state.lobbyLimitMin === '0' ? 'selected' : ''}>不限时（仅正计时）</option>
+                <option value="10" ${state.lobbyLimitMin === '10' ? 'selected' : ''}>限时 10 分钟</option>
+                <option value="15" ${state.lobbyLimitMin === '15' ? 'selected' : ''}>限时 15 分钟</option>
+                <option value="20" ${state.lobbyLimitMin === '20' ? 'selected' : ''}>限时 20 分钟</option>
+                <option value="25" ${state.lobbyLimitMin === '25' ? 'selected' : ''}>限时 25 分钟</option>
+                <option value="30" ${state.lobbyLimitMin === '30' ? 'selected' : ''}>限时 30 分钟</option>
+                <option value="60" ${state.lobbyLimitMin === '60' ? 'selected' : ''}>限时 60 分钟</option>
+                <option value="90" ${state.lobbyLimitMin === '90' ? 'selected' : ''}>限时 90 分钟（广东/深圳）</option>
+                <option value="120" ${state.lobbyLimitMin === '120' ? 'selected' : ''}>限时 120 分钟（国考/联考）</option>
+              </select>
             </div>
             <label style="font-size:12.5px;display:flex;align-items:center;gap:6px;color:var(--muted)">
               <input type="checkbox" id="lbShuffle" ${state.lobbyShuffle ? 'checked' : ''}> 随机打乱顺序（适合考前防背答案）
@@ -3818,7 +4457,7 @@ input, select, textarea { font: inherit; color: inherit; }
               const acc = computeAccuracy(pqs.map(q => q.id));
               return `<button type="button" class="paper-mini-btn" data-lb-paper="${esc(p.id)}">
                 <b>[${esc(p.region)}] ${p.year} ${esc(p.ptype)}</b>
-                <small>${p.qCount} 题 · ${acc.done ? `已刷${acc.done} (${acc.rate}%)` : '未刷'}</small>
+                <small>${p.qCount} 题 · ⏱${getPaperTimeLimitMin(p)}分 · ${acc.done ? `已刷${acc.done} (${acc.rate}%)` : '未刷'}</small>
               </button>`;
             }).join('')}
           </div>
@@ -3836,6 +4475,9 @@ input, select, textarea { font: inherit; color: inherit; }
     pane.querySelector('#lbLimit')?.addEventListener('change', e => { state.lobbyLimit = e.target.value; renderQuizView(); });
     pane.querySelector('#lbMode')?.addEventListener('change', e => {
       state.lobbyMode = e.target.value; store.prefs.quizMode = state.lobbyMode; saveStore();
+    });
+    pane.querySelector('#lbLimitMin')?.addEventListener('change', e => {
+      state.lobbyLimitMin = e.target.value;
     });
     pane.querySelector('#lbShuffle')?.addEventListener('change', e => {
       state.lobbyShuffle = e.target.checked; store.prefs.quizShuffle = state.lobbyShuffle; saveStore();
@@ -3878,7 +4520,7 @@ input, select, textarea { font: inherit; color: inherit; }
       const pid = b.getAttribute('data-lb-paper');
       const p = PAPER_MAP[pid];
       const ids = XC.questions.filter(q => q.paperId === pid).map(q => q.id);
-      startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`, ids, state.lobbyMode, false);
+      startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`, ids, state.lobbyMode, false, { paper: p });
     }));
   }
 
@@ -3987,6 +4629,35 @@ input, select, textarea { font: inherit; color: inherit; }
   }
 
   /* ================= VIEW 5: 申论真题 ================= */
+  function stopSlTimer() {
+    if (state.slTimer.handle) {
+      clearInterval(state.slTimer.handle);
+      state.slTimer.handle = null;
+    }
+    state.slTimer.running = false;
+  }
+
+  function startSlTimer() {
+    if (state.slTimer.running) return;
+    state.slTimer.running = true;
+    state.slTimer.handle = setInterval(() => {
+      const t = state.slTimer;
+      if (!t.running) return;
+      t.remainSec--;
+      const dig = document.getElementById('slTimerDigits');
+      if (dig) {
+        dig.textContent = t.remainSec >= 0 ? fmtSec(t.remainSec) : `超时 +${fmtSec(-t.remainSec)}`;
+        dig.classList.toggle('over', t.remainSec <= 0);
+        dig.classList.toggle('warn', t.remainSec > 0 && t.remainSec <= 900);
+      }
+      if (!t.warned && t.remainSec <= 0) {
+        t.warned = true;
+        playTimerBeep();
+        showToast('🔔 申论模考时间已到！');
+      }
+    }, 1000);
+  }
+
   function renderShenlunView() {
     const pane = document.getElementById('view-shenlun');
     const kw = state.slSearch.trim().toLowerCase();
@@ -4004,6 +4675,20 @@ input, select, textarea { font: inherit; color: inherit; }
       state.slPaperId = papers[0] ? papers[0].id : '';
     }
     const cur = SL_PAPER_MAP[state.slPaperId] || papers[0] || null;
+    const slMin = getShenlunTimeLimitMin(cur);
+    if (cur && state.slTimer.paperId !== cur.id && !state.slTimer.running) {
+      state.slTimer.paperId = cur.id;
+      state.slTimer.totalSec = slMin * 60;
+      state.slTimer.remainSec = slMin * 60;
+      state.slTimer.warned = false;
+    }
+    const slRem = state.slTimer.remainSec;
+    const slDigCls = ['sl-timer-digits', slRem <= 0 ? 'over' : (slRem <= 900 ? 'warn' : '')].filter(Boolean).join(' ');
+    const slPaceHint = slMin >= 180
+      ? '建议配速：审题读材料 35分 · 小题 80分 · 大作文 60分 · 检查 5分'
+      : (slMin >= 150
+        ? '建议配速：审题读材料 25分 · 小题 60分 · 大作文 60分 · 检查 5分'
+        : '建议配速：审题读材料 20分 · 小题 45分 · 大作文 50分 · 检查 5分');
 
     pane.innerHTML = `
       <div class="section-head">
@@ -4013,6 +4698,17 @@ input, select, textarea { font: inherit; color: inherit; }
         </div>
         <input id="slSearchInp" type="search" value="${esc(state.slSearch)}" placeholder="搜索申论考区 / 主题 / 题型（如 广东 / 深圳 / 公文）..." style="padding:6px 11px;border-radius:9px;border:1px solid var(--line-strong);background:var(--paper);width:310px;font-size:12.5px">
       </div>
+      ${cur ? `<div class="sl-timer-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="tag ok">⏱ 本卷官方时限：${slMin} 分钟</span>
+          <span style="font-size:12px;color:var(--muted)">${slPaceHint}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="slTimerDigits" class="${slDigCls}">${slRem >= 0 ? fmtSec(slRem) : `超时 +${fmtSec(-slRem)}`}</span>
+          <button type="button" class="btn xs primary" id="slTimerToggleBtn">${state.slTimer.running ? '暂停计时' : '开始申论模考计时'}</button>
+          <button type="button" class="btn xs" id="slTimerResetBtn">重置 (${slMin}分)</button>
+        </div>
+      </div>` : ''}
       <div class="sl-layout">
         <div class="sl-sidebar">
           <div style="font-size:11.5px;font-weight:750;color:var(--muted);margin-bottom:8px">申论试卷目录（${papers.length} 套）</div>
@@ -4126,7 +4822,466 @@ input, select, textarea { font: inherit; color: inherit; }
       const q = SL_Q_MAP.get(id);
       if (q && cur) copyText(buildShenlunAiPrompt(cur, q), '已复制「给定材料 + 题干 + 我的作答」AI 批改提示词');
     }));
+    pane.querySelector('#slTimerToggleBtn')?.addEventListener('click', () => {
+      if (state.slTimer.running) stopSlTimer();
+      else startSlTimer();
+      renderShenlunView();
+    });
+    pane.querySelector('#slTimerResetBtn')?.addEventListener('click', () => {
+      stopSlTimer();
+      state.slTimer.paperId = cur ? cur.id : '';
+      state.slTimer.totalSec = slMin * 60;
+      state.slTimer.remainSec = slMin * 60;
+      state.slTimer.warned = false;
+      renderShenlunView();
+    });
     bindNoteWidgetEvents(pane, () => renderShenlunView());
+  }
+
+  /* ================= VIEW 5B: 时间板块（考场控速 & 各板块耗时实测） ================= */
+  function stopExamClock() {
+    if (state.examClock.handle) {
+      clearInterval(state.examClock.handle);
+      state.examClock.handle = null;
+    }
+    state.examClock.running = false;
+  }
+
+  function updateExamClockDom() {
+    const ck = state.examClock;
+    const dig = document.getElementById('examClockDigits');
+    const disp = document.getElementById('examClockDisplay');
+    const sub = document.getElementById('examClockSub');
+    if (!dig) return;
+    if (ck.mode === 'down') {
+      dig.textContent = ck.remainSec >= 0 ? fmtSec(ck.remainSec) : `+${fmtSec(-ck.remainSec)}`;
+      if (disp) {
+        disp.classList.toggle('over', ck.remainSec <= 0);
+        disp.classList.toggle('warn', ck.remainSec > 0 && ck.remainSec <= Math.min(600, Math.round(ck.totalSec * 0.15)));
+      }
+      if (sub) {
+        const donePct = ck.totalSec > 0 ? Math.min(100, Math.round(((ck.totalSec - Math.max(0, ck.remainSec)) / ck.totalSec) * 100)) : 0;
+        sub.textContent = ck.remainSec <= 0
+          ? `🔔 已超出设定时长（${Math.round(ck.totalSec / 60)} 分钟）`
+          : `${ck.label} · 进度 ${donePct}% · 已过 ${fmtSec(ck.totalSec - ck.remainSec)}`;
+      }
+    } else {
+      dig.textContent = fmtSec(ck.elapsedSec);
+      if (disp) { disp.classList.remove('over', 'warn'); }
+      if (sub) sub.textContent = `${ck.label} · 正计时模式`;
+    }
+  }
+
+  function startExamClock() {
+    if (state.examClock.running) return;
+    state.examClock.running = true;
+    state.examClock.handle = setInterval(() => {
+      const ck = state.examClock;
+      if (!ck.running) return;
+      if (ck.mode === 'down') {
+        ck.remainSec--;
+        if (!ck.warned && ck.remainSec <= 0) {
+          ck.warned = true;
+          if (ck.sound) playTimerBeep();
+          showToast(`🔔 「${ck.label}」倒计时结束！`);
+        }
+      } else {
+        ck.elapsedSec++;
+      }
+      updateExamClockDom();
+    }, 1000);
+  }
+
+  function setExamClockPreset(label, mins, mode = 'down') {
+    stopExamClock();
+    const ck = state.examClock;
+    ck.label = label;
+    ck.mode = mode;
+    ck.totalSec = Math.max(60, Math.round(mins * 60));
+    ck.remainSec = ck.totalSec;
+    ck.elapsedSec = 0;
+    ck.warned = false;
+    renderTimeView();
+  }
+
+  function computeModuleTimingStats(timeRange) {
+    const allLogs = buildFlatLogs();
+    const today = localDateStr(new Date());
+    const nowMs = Date.now();
+    const byMod = {};
+    for (const m of XC.modules) {
+      byMod[m.id] = {
+        mod: m,
+        timedCount: 0,
+        totalCount: 0,
+        okCount: 0,
+        totalSec: 0,
+        minSec: Infinity,
+        maxSec: 0,
+        targetSec: MODULE_TARGET_SEC[m.id] || 55,
+      };
+    }
+    let grandTotalSec = 0;
+    let grandTimedCount = 0;
+    let grandOkCount = 0;
+    for (const r of allLogs) {
+      if (state.region !== 'all' && r.q.region !== state.region) continue;
+      if (timeRange === 'today' && r.date !== today) continue;
+      if (timeRange === '7d' && (nowMs - new Date(r.ts).getTime()) > 7 * 86400000) continue;
+      if (timeRange === '30d' && (nowMs - new Date(r.ts).getTime()) > 30 * 86400000) continue;
+      const bucket = byMod[r.q.mod];
+      if (!bucket) continue;
+      bucket.totalCount++;
+      if (r.res === 'ok') bucket.okCount++;
+      if (r.sec > 0 && r.sec < 600) {
+        bucket.timedCount++;
+        bucket.totalSec += r.sec;
+        if (r.sec < bucket.minSec) bucket.minSec = r.sec;
+        if (r.sec > bucket.maxSec) bucket.maxSec = r.sec;
+        grandTotalSec += r.sec;
+        grandTimedCount++;
+        if (r.res === 'ok') grandOkCount++;
+      }
+    }
+    return { byMod, grandTotalSec, grandTimedCount, grandOkCount };
+  }
+
+  function renderTimeView() {
+    const pane = document.getElementById('view-time');
+    const bp = PACE_BLUEPRINTS[state.timeBlueprint] || PACE_BLUEPRINTS.gk_fs;
+    const stats = computeModuleTimingStats(state.timeRange);
+    const ck = state.examClock;
+    const regionTarget = getRegionAvgTargetSec(state.region);
+    const overallAvg = stats.grandTimedCount ? Math.round(stats.grandTotalSec / stats.grandTimedCount) : null;
+
+    // Identify slowest & fastest timed module
+    const timedMods = XC.modules
+      .map(m => ({ ...stats.byMod[m.id], avgSec: stats.byMod[m.id].timedCount ? Math.round(stats.byMod[m.id].totalSec / stats.byMod[m.id].timedCount) : null }))
+      .filter(x => x.avgSec !== null);
+    const overMods = timedMods.filter(x => x.avgSec > x.targetSec).sort((a, b) => (b.avgSec / b.targetSec) - (a.avgSec / a.targetSec));
+
+    // Recent sessions with module stats (or reconstructed from qIds)
+    const recentSessions = (store.sessions || []).slice(0, 8);
+
+    const ckDispCls = [
+      'exam-clock-display',
+      ck.mode === 'down' && ck.remainSec <= 0 ? 'over' : (ck.mode === 'down' && ck.remainSec <= Math.min(600, Math.round(ck.totalSec * 0.15)) ? 'warn' : ''),
+    ].filter(Boolean).join(' ');
+
+    pane.innerHTML = `
+      <div class="section-head">
+        <div>
+          <h2>⏱ 时间板块 · 考场限时标准 & 各板块耗时实测</h2>
+          <div class="section-sub">国考行测 120 分钟 / 申论 180 分钟 · 广东省考（含广深）行测 90 分钟 / 申论 150 分钟 · 刷题时自动实时追踪每个板块用时</div>
+        </div>
+        <div class="seg-ctrl">
+          <button type="button" class="${state.timeRange === 'all' ? 'active' : ''}" data-trange="all">全部记录</button>
+          <button type="button" class="${state.timeRange === 'today' ? 'active' : ''}" data-trange="today">今天</button>
+          <button type="button" class="${state.timeRange === '7d' ? 'active' : ''}" data-trange="7d">近 7 天</button>
+          <button type="button" class="${state.timeRange === '30d' ? 'active' : ''}" data-trange="30d">近 30 天</button>
+        </div>
+      </div>
+
+      <!-- 1. Official Exam Time Limits Comparison -->
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;font-size:15px">📋 国考 & 省考官方考试时间限制对照表</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">点击整卷模考时，系统会自动按对应考区官方时长开启考场倒计时（国考 120 分 / 广东·深圳·广州 90 分）</div>
+          </div>
+          <span class="tag ok">✓ 2025–2026 最新考纲核验</span>
+        </div>
+        <div class="time-std-grid">
+          ${EXAM_STANDARDS.map(s => `
+            <div class="time-std-card ${s.featured ? 'featured' : ''}">
+              <div class="time-std-head">
+                <span class="time-std-title">${esc(s.title)}</span>
+                <span class="tag" style="font-size:10.5px;padding:1px 6px">${esc(s.tag)}</span>
+              </div>
+              <div class="time-std-nums">
+                <div class="time-std-box">
+                  <small>行测时限</small>
+                  <b>${s.xcMin} 分钟</b>
+                  <span>${esc(s.xcCount)} · ${esc(s.xcPace)}</span>
+                </div>
+                <div class="time-std-box">
+                  <small>申论时限</small>
+                  <b>${s.slMin} 分钟</b>
+                  <span>${esc(s.slSlot)}</span>
+                </div>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);line-height:1.45">${esc(s.note)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- 2. My Per-Module Time Tracking + Standalone Exam Clock -->
+      <div class="time-grid-2">
+        <div class="card" style="grid-column: span 1">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0;font-size:15px">📊 我的各板块做题耗时实测（${esc(regionLabel(state.region))}）</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">
+                ${stats.grandTimedCount
+                  ? `累计有效计时 <b>${fmtMinSec(stats.grandTotalSec)}</b>（${stats.grandTimedCount} 题 · 均 <b>${overallAvg}s</b>/题 · 参考线 ${regionTarget}s）`
+                  : '在「刷题模式」或点击题目抽屉作答后，系统会自动记录每道题与每个板块的真实耗时！'}
+              </div>
+            </div>
+            ${overMods.length ? `<span class="tag bad">⚠️ ${overMods.length} 个板块偏慢：${overMods.slice(0, 2).map(x => x.mod.short).join('、')}</span>` : (timedMods.length ? '<span class="tag ok">⚡ 全部已测板块均达标</span>' : '')}
+          </div>
+
+          ${XC.modules.map(m => {
+            const b = stats.byMod[m.id];
+            const avg = b.timedCount ? Math.round(b.totalSec / b.timedCount) : null;
+            const rate = b.totalCount ? Math.round((b.okCount / b.totalCount) * 100) : null;
+            const share = stats.grandTotalSec > 0 ? Math.round((b.totalSec / stats.grandTotalSec) * 100) : 0;
+            const maxBarSec = Math.max(b.targetSec * 1.6, avg || 0, 100);
+            const fillPct = avg !== null ? Math.min(100, Math.round((avg / maxBarSec) * 100)) : 0;
+            const targetPct = Math.min(96, Math.round((b.targetSec / maxBarSec) * 100));
+            const statusCls = avg === null ? '' : (avg <= b.targetSec ? 'ok' : (avg <= Math.round(b.targetSec * 1.2) ? 'half' : 'bad'));
+            const statusLbl = avg === null
+              ? '<span class="tag">待测速</span>'
+              : (statusCls === 'ok'
+                ? '<span class="tag ok">⚡ 达标</span>'
+                : (statusCls === 'half' ? '<span class="tag half">🟡 略慢</span>' : '<span class="tag bad">🔴 超时</span>'));
+            return `
+              <div class="mod-time-row" data-mod="${m.id}">
+                <div class="mod-time-name">
+                  <b>${esc(m.short)}</b>
+                  <small>建议 ≤ ${b.targetSec}s/题</small>
+                </div>
+                <div class="mod-time-bar-wrap">
+                  <div class="mod-time-track" title="竖线为建议红线（${b.targetSec}s/题）">
+                    <div class="mod-time-fill ${statusCls}" style="width:${fillPct}%"></div>
+                    <span class="mod-time-target-line" style="left:${targetPct}%"></span>
+                  </div>
+                  <div class="mod-time-meta">
+                    <span>${b.timedCount ? `已计时 ${b.timedCount} 题 · 占总时长 ${share}%` : '暂未产生计时数据'}${b.timedCount >= 2 ? ` · 最快 ${b.minSec}s / 最慢 ${b.maxSec}s` : ''}</span>
+                    ${rate !== null ? `<span>正确率 <b>${rate}%</b></span>` : ''}
+                  </div>
+                </div>
+                <div class="mod-time-nums">
+                  <b>${b.timedCount ? fmtMinSec(b.totalSec) : '—'}</b>
+                  <span>${avg !== null ? `实测 ${avg}s / 建议 ${b.targetSec}s` : `目标 ${b.targetSec}s/题`}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  ${statusLbl}
+                  <button type="button" class="btn xs soft" data-time-drill-mod="${m.id}" title="按该板块标准配速抽 20 题开启限时倒计时训练">⏱ 限时练</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+
+        <div class="exam-clock-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <h3 style="margin:0;font-size:15px">⏲️ 独立考场倒计时器</h3>
+            <div class="seg-ctrl">
+              <button type="button" class="${ck.mode === 'down' ? 'active' : ''}" data-ck-mode="down">倒计时</button>
+              <button type="button" class="${ck.mode === 'up' ? 'active' : ''}" data-ck-mode="up">正计时</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:-6px">适合刷纸质真题卷、手写申论或单板块脱机限时训练（到点自动响铃提醒）</div>
+
+          <div class="${ckDispCls}" id="examClockDisplay">
+            <div class="exam-clock-digits" id="examClockDigits">${ck.mode === 'down' ? (ck.remainSec >= 0 ? fmtSec(ck.remainSec) : `+${fmtSec(-ck.remainSec)}`) : fmtSec(ck.elapsedSec)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px" id="examClockSub">${esc(ck.label)} · ${ck.mode === 'down' ? `设定 ${Math.round(ck.totalSec / 60)} 分钟` : '正计时模式'}</div>
+          </div>
+
+          <div class="exam-clock-controls">
+            <button type="button" class="btn primary" id="ckToggleBtn">${ck.running ? '⏸ 暂停' : '▶ 开始计时'}</button>
+            <button type="button" class="btn" id="ckResetBtn">↺ 重置</button>
+            <button type="button" class="btn sm ${ck.sound ? 'soft' : ''}" id="ckSoundBtn">${ck.sound ? '🔔 到点提示音：开' : '🔕 提示音：关'}</button>
+          </div>
+
+          <div>
+            <div style="font-size:11.5px;font-weight:750;color:var(--muted);margin-bottom:6px">考场快捷预设：</div>
+            <div class="exam-clock-presets">
+              <button type="button" class="btn xs soft" data-ck-preset="国考行测模考|120">国考行测 120分</button>
+              <button type="button" class="btn xs soft" data-ck-preset="广东/深圳行测模考|90">广东/深圳行测 90分</button>
+              <button type="button" class="btn xs soft" data-ck-preset="国考申论模考|180">国考申论 180分</button>
+              <button type="button" class="btn xs soft" data-ck-preset="广东/省考申论模考|150">广东申论 150分</button>
+              <button type="button" class="btn xs" data-ck-preset="资料分析 4篇(20题)|25">资料 25分</button>
+              <button type="button" class="btn xs" data-ck-preset="言语理解 30题|28">言语 28分</button>
+              <button type="button" class="btn xs" data-ck-preset="判断推理 35题|32">判断 32分</button>
+              <button type="button" class="btn xs" data-ck-preset="数量关系 10-15题|12">数量 12分</button>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+            <span style="font-size:12px;color:var(--muted)">自定义分钟：</span>
+            <input type="number" id="ckCustomMin" min="1" max="300" value="${Math.round(ck.totalSec / 60)}" style="width:76px;padding:4px 8px;border-radius:7px;border:1px solid var(--line-strong);background:var(--soft);font-family:var(--mono)">
+            <button type="button" class="btn xs primary" id="ckApplyCustomBtn">应用</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Interactive Pacing Blueprint -->
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;font-size:15px">🎯 整卷时间分配蓝图（点击切换考区与科目）</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(bp.orderTip)}</div>
+          </div>
+          ${bp.kind === 'xc' && bp.region !== 'all'
+            ? `<button type="button" class="btn sm primary" id="bpStartLatestBtn">⚡ 按此限时开刷最新${esc(bp.region)}真题 (${bp.totalMin}分)</button>`
+            : (bp.kind === 'sl' ? `<button type="button" class="btn sm primary" id="bpGoSlBtn">📖 去申论工作台限时模考 (${bp.totalMin}分)</button>` : '')}
+        </div>
+
+        <div class="seg-ctrl" style="margin-bottom:10px;flex-wrap:wrap">
+          <button type="button" class="${state.timeBlueprint === 'gk_fs' ? 'active' : ''}" data-bp="gk_fs">国考副省 120分</button>
+          <button type="button" class="${state.timeBlueprint === 'gk_ds' ? 'active' : ''}" data-bp="gk_ds">国考地市 120分</button>
+          <button type="button" class="${state.timeBlueprint === 'gd' ? 'active' : ''}" data-bp="gd">广东省考 90分</button>
+          <button type="button" class="${state.timeBlueprint === 'sz' ? 'active' : ''}" data-bp="sz">深圳市考 90分</button>
+          <button type="button" class="${state.timeBlueprint === 'lk' ? 'active' : ''}" data-bp="lk">全国联考 120分</button>
+          <button type="button" class="${state.timeBlueprint === 'sl_gk' ? 'active' : ''}" data-bp="sl_gk">国考申论 180分</button>
+          <button type="button" class="${state.timeBlueprint === 'sl_gd' ? 'active' : ''}" data-bp="sl_gd">广东申论 150分</button>
+        </div>
+
+        <div class="pace-timeline" title="${esc(bp.name)}">
+          ${bp.items.map(it => {
+            const w = ((it.min / bp.totalMin) * 100).toFixed(2);
+            const isCard = it.mod === 'card';
+            return `<div class="pace-seg ${isCard ? 'card-seg' : ''}" ${!isCard ? `data-mod="${it.mod}"` : ''} style="width:${w}%" title="${esc(it.name)}：建议 ${it.min} 分钟（占 ${Math.round((it.min / bp.totalMin) * 100)}%）">${it.min >= 7 ? `${esc(it.name.slice(0, 4))} ${it.min}m` : `${it.min}m`}</div>`;
+          }).join('')}
+        </div>
+
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>板块 / 阶段</th>
+                <th class="num">题量 / 任务</th>
+                <th class="num">建议时长</th>
+                <th class="num">单题红线</th>
+                <th>实战控速策略</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bp.items.map(it => {
+                const isCard = it.mod === 'card';
+                return `<tr ${!isCard ? `data-mod="${it.mod}"` : ''}>
+                  <td>${isCard ? `<span class="tag">${esc(it.name)}</span>` : `<span class="tag mod">${esc(it.name)}</span>`}</td>
+                  <td class="num">${esc(it.count)}</td>
+                  <td class="num"><b>${it.min} 分钟</b></td>
+                  <td class="num">${it.perSec ? `${it.perSec}s / 题` : '—'}</td>
+                  <td style="color:var(--text)">${esc(it.tip)}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. Recent Session Per-Module Timing Breakdown -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;font-size:15px">🗂️ 近期整卷 / 专项「各板块耗时」实录</h3>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">每次在「刷题模式」交卷后，各板块实际用时会自动存档于此，方便纵向对比控速进步</div>
+          </div>
+          <button type="button" class="btn xs soft" id="timeGoHistSessBtn">查看全部会话 →</button>
+        </div>
+        ${recentSessions.length ? recentSessions.map(s => {
+          const msObj = s.modStats || {};
+          const modChips = XC.modules.filter(m => msObj[m.id] && msObj[m.id].total > 0).map(m => {
+            const b = msObj[m.id];
+            const mAvg = b.done ? Math.round(b.sec / b.done) : 0;
+            return `<span class="sess-mod-chip" data-mod="${m.id}" title="${esc(m.name)}：共 ${b.total} 题，答对 ${b.ok} 题，总用时 ${fmtMinSec(b.sec)}">${esc(m.short)} ${fmtSec(b.sec)}${mAvg ? ` (${mAvg}s/题)` : ''}</span>`;
+          }).join('');
+          const limTxt = s.limitSec > 0
+            ? (s.sec <= s.limitSec
+              ? `<span class="tag ok">限时 ${Math.round(s.limitSec / 60)}分 · 结余 ${fmtMinSec(s.limitSec - s.sec)}</span>`
+              : `<span class="tag bad">限时 ${Math.round(s.limitSec / 60)}分 · 超时 ${fmtMinSec(s.sec - s.limitSec)}</span>`)
+            : '';
+          return `<div class="session-card" style="margin-bottom:8px">
+            <div class="session-meta">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                <b>${esc(s.title)}</b>
+                <span style="font-size:11.5px;color:var(--muted);font-family:var(--mono)">${localDateStr(s.ts)} ${localTimeStr(s.ts)}</span>
+                ${limTxt}
+              </div>
+              <div class="session-stats">
+                <span>作答 <b>${s.done}/${s.total}</b></span>
+                <span>正确率 <b style="color:${s.rate >= 80 ? 'var(--ok)' : s.rate >= 60 ? 'var(--half)' : 'var(--bad)'}">${s.rate}%</b></span>
+                <span>总用时 <b>${fmtSec(s.sec)}</b>（均 <b>${s.avgSec}s</b>/题）</span>
+              </div>
+              ${modChips ? `<div class="sess-mod-chips">${modChips}</div>` : ''}
+            </div>
+          </div>`;
+        }).join('') : '<div style="text-align:center;color:var(--muted);padding:24px">还没有交卷记录。去「刷题模式」刷一套真题或 20 题专项，交卷后各板块实际用时就会自动汇总在这里！</div>'}
+      </div>`;
+
+    // Bind Time View events
+    pane.querySelectorAll('[data-trange]').forEach(b => b.addEventListener('click', () => {
+      state.timeRange = b.getAttribute('data-trange');
+      renderTimeView();
+    }));
+    pane.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
+      state.timeBlueprint = b.getAttribute('data-bp');
+      renderTimeView();
+    }));
+    pane.querySelectorAll('[data-time-drill-mod]').forEach(b => b.addEventListener('click', () => {
+      const mid = b.getAttribute('data-time-drill-mod');
+      const m = MOD_MAP[mid];
+      const pool = getFilteredQuestions({ mod: mid, ignoreStatus: true, search: '' });
+      const chosen = pool.slice(0, 20).map(q => q.id);
+      if (!chosen.length) { showToast(`当前筛选范围下暂无「${m?.short || mid}」题目`); return; }
+      const limitSec = computeRecommendedLimitSec(chosen);
+      startQuizSession(`⏱ 限时提速专练 · ${m?.name || mid} (${chosen.length}题)`, chosen, 'exam', false, { limitSec });
+    }));
+    pane.querySelector('#bpStartLatestBtn')?.addEventListener('click', () => {
+      const cand = XC.papers.find(p => p.region === bp.region && (!bp.ptype || p.ptype === bp.ptype))
+        || XC.papers.find(p => p.region === bp.region);
+      if (!cand) { showToast('未找到匹配试卷'); return; }
+      const ids = XC.questions.filter(q => q.paperId === cand.id).map(q => q.id);
+      startQuizSession(`${cand.year}年${regionLabel(cand.region)}行测（${cand.ptype} · 限时${bp.totalMin}分）`, ids, 'exam', false, { limitSec: bp.totalMin * 60 });
+    });
+    pane.querySelector('#bpGoSlBtn')?.addEventListener('click', () => {
+      const cand = SL.papers.find(p => p.region === bp.region) || SL.papers[0];
+      if (cand) state.slPaperId = cand.id;
+      state.view = 'shenlun';
+      syncViewNav();
+      renderAll();
+    });
+    pane.querySelector('#timeGoHistSessBtn')?.addEventListener('click', () => {
+      state.view = 'history';
+      state.histTab = 'sessions';
+      syncViewNav();
+      renderAll();
+    });
+
+    // Exam clock bindings
+    pane.querySelectorAll('[data-ck-mode]').forEach(b => b.addEventListener('click', () => {
+      stopExamClock();
+      state.examClock.mode = b.getAttribute('data-ck-mode');
+      renderTimeView();
+    }));
+    pane.querySelector('#ckToggleBtn')?.addEventListener('click', () => {
+      if (state.examClock.running) stopExamClock();
+      else startExamClock();
+      renderTimeView();
+    });
+    pane.querySelector('#ckResetBtn')?.addEventListener('click', () => {
+      stopExamClock();
+      state.examClock.remainSec = state.examClock.totalSec;
+      state.examClock.elapsedSec = 0;
+      state.examClock.warned = false;
+      renderTimeView();
+    });
+    pane.querySelector('#ckSoundBtn')?.addEventListener('click', () => {
+      state.examClock.sound = !state.examClock.sound;
+      renderTimeView();
+    });
+    pane.querySelectorAll('[data-ck-preset]').forEach(b => b.addEventListener('click', () => {
+      const [lbl, mins] = b.getAttribute('data-ck-preset').split('|');
+      setExamClockPreset(lbl, Number(mins), 'down');
+    }));
+    pane.querySelector('#ckApplyCustomBtn')?.addEventListener('click', () => {
+      const v = Math.max(1, Math.min(300, Number(pane.querySelector('#ckCustomMin')?.value) || 30));
+      setExamClockPreset(`自定义限时 ${v} 分钟`, v, 'down');
+    });
+    updateExamClockDom();
   }
 
   /* ================= VIEW 6: 做题记录 ================= */
@@ -4436,11 +5591,21 @@ input, select, textarea { font: inherit; color: inherit; }
       } else {
         bodyHtml = sess.map(s => {
           const modeLabel = s.mode === 'exam' ? '模考交卷' : s.mode === 'study' ? '背题模式' : '即选即判';
+          const msObj = s.modStats || {};
+          const modChips = XC.modules.filter(m => msObj[m.id] && msObj[m.id].total > 0).map(m => {
+            const b = msObj[m.id];
+            const mAvg = b.done ? Math.round(b.sec / b.done) : 0;
+            return `<span class="sess-mod-chip" data-mod="${m.id}" title="${esc(m.name)}：共 ${b.total} 题，答对 ${b.ok} 题">${esc(m.short)} ${fmtSec(b.sec)}${mAvg ? ` (${mAvg}s/题)` : ''}</span>`;
+          }).join('');
+          const limBadge = s.limitSec > 0
+            ? `<span class="tag ${s.sec <= s.limitSec ? 'ok' : 'bad'}">限时 ${Math.round(s.limitSec / 60)}分</span>`
+            : '';
           return `<div class="session-card">
             <div class="session-meta">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
                 <b style="font-size:14.5px">${esc(s.title)}</b>
                 <span class="tag">${modeLabel}</span>
+                ${limBadge}
                 <span style="font-size:12px;color:var(--muted);font-family:var(--mono)">${localDateStr(s.ts)} ${localTimeStr(s.ts)}</span>
               </div>
               <div class="session-stats">
@@ -4448,6 +5613,7 @@ input, select, textarea { font: inherit; color: inherit; }
                 <span>正确率 <b style="color:${s.rate >= 80 ? 'var(--ok)' : s.rate >= 60 ? 'var(--half)' : 'var(--bad)'}">${s.rate}%</b>（对 ${s.right} · 错 ${s.wrong}${s.blank ? ` · 未答 ${s.blank}` : ''}）</span>
                 <span>总用时 <b>${fmtSec(s.sec)}</b>（均 <b>${s.avgSec}s</b>/题）</span>
               </div>
+              ${modChips ? `<div class="sess-mod-chips">${modChips}</div>` : ''}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               ${s.wrongIds && s.wrongIds.length ? `<button type="button" class="btn sm bad" data-sess-wrong="${esc(s.id)}">⚡ 重刷错题 (${s.wrongIds.length})</button>` : ''}
@@ -4663,12 +5829,25 @@ input, select, textarea { font: inherit; color: inherit; }
     const uniqueQs = XC.questions.filter(q => !q.isDup && (state.region === 'all' || q.region === state.region));
     const totalAcc = computeAccuracy(uniqueQs.map(q => q.id));
 
-    // Average sec across all logs with sec
+    // Average sec across all logs with sec (overall & per-module)
     let totSec = 0, secCnt = 0;
-    for (const arr of Object.values(store.logs)) {
-      for (const l of arr) { if (l.sec > 0 && l.sec < 600) { totSec += l.sec; secCnt++; } }
+    const modTimeMap = {};
+    for (const [qid, arr] of Object.entries(store.logs)) {
+      const q = Q_MAP.get(qid);
+      if (state.region !== 'all' && q && q.region !== state.region) continue;
+      for (const l of arr) {
+        if (l.sec > 0 && l.sec < 600) {
+          totSec += l.sec; secCnt++;
+          if (q) {
+            if (!modTimeMap[q.mod]) modTimeMap[q.mod] = { sec: 0, cnt: 0 };
+            modTimeMap[q.mod].sec += l.sec;
+            modTimeMap[q.mod].cnt++;
+          }
+        }
+      }
     }
     const avgSec = secCnt ? Math.round(totSec / secCnt) : null;
+    const regionTargetSec = getRegionAvgTargetSec(state.region);
 
     // Weakest topics (at least 1 attempt)
     const weakTopics = XC.topics.filter(t => !t.isFormat).map(t => {
@@ -4691,19 +5870,21 @@ input, select, textarea { font: inherit; color: inherit; }
         <div class="kpi-grid">
           <div class="kpi-card"><div class="k-label">累计已刷独立真题</div><div class="k-val">${totalAcc.done}</div><div class="k-sub">共 ${uniqueQs.length} 道独立国考行测</div></div>
           <div class="kpi-card"><div class="k-label">全局正确率</div><div class="k-val" style="color:var(--ok)">${totalAcc.rate !== null ? totalAcc.rate + '%' : '—'}</div><div class="k-sub">会 ${totalAcc.ok} · 半会 ${totalAcc.half} · 不会 ${totalAcc.bad}</div></div>
-          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec !== null ? avgSec + 's' : '—'}</div><div class="k-sub">国考建议 ≤ 53s / 题</div></div>
+          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec !== null ? avgSec + 's' : '—'}</div><div class="k-sub">${esc(regionLabel(state.region))}参考 ≤ ${regionTargetSec}s / 题</div></div>
           <div class="kpi-card"><div class="k-label">已记录 AI 笔记 / 申论草稿</div><div class="k-val">${Object.values(store.notes).filter(v => v && v.trim()).length} <span style="font-size:14px;color:var(--muted)">/ ${Object.values(store.slDrafts).filter(v => v && v.trim()).length}</span></div><div class="k-sub">随时可导出至 Obsidian</div></div>
         </div>
         <div class="analysis-grid">
           <div class="card">
-            <h3 style="margin:0 0 12px;font-size:15px">六大模块掌握度</h3>
+            <h3 style="margin:0 0 12px;font-size:15px">七大模块掌握度 & 平均耗时</h3>
             ${XC.modules.map(m => {
               const ids = uniqueQs.filter(q => q.mod === m.id).map(q => q.id);
               const acc = computeAccuracy(ids);
-              return `<div class="bar-row" data-mod="${m.id}">
+              const mt = modTimeMap[m.id];
+              const mAvg = mt && mt.cnt ? Math.round(mt.sec / mt.cnt) : null;
+              return `<div class="bar-row" data-mod="${m.id}" style="grid-template-columns:100px 1fr 145px">
                 <span style="font-weight:750;color:var(--m-c)">${esc(m.short)}</span>
                 <div class="bar-track"><div class="bar-fill" style="width:${acc.rate || 0}%"></div></div>
-                <span style="font-family:var(--mono);font-size:12px">${acc.done ? `${acc.rate}% (${acc.done}/${acc.total})` : `0/${acc.total}`}</span>
+                <span style="font-family:var(--mono);font-size:11.5px;text-align:right">${acc.done ? `${acc.rate}% (${acc.done}/${acc.total})` : `0/${acc.total}`}${mAvg !== null ? ` · ${mAvg}s` : ''}</span>
               </div>`;
             }).join('')}
           </div>
@@ -4724,7 +5905,7 @@ input, select, textarea { font: inherit; color: inherit; }
         <div class="card" style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
-              <th>考区</th><th>年份</th><th>卷型</th><th class="num">总题量</th>
+              <th>考区</th><th>年份</th><th>卷型</th><th class="num">总题量</th><th class="num">官方时限</th>
               ${XC.modules.map(m => `<th class="num">${esc(m.short)}</th>`).join('')}
               <th>操作</th>
             </tr></thead>
@@ -4734,6 +5915,7 @@ input, select, textarea { font: inherit; color: inherit; }
                 <td><b>${p.year}</b></td>
                 <td>${esc(p.ptype)}</td>
                 <td class="num"><b>${p.qCount}</b></td>
+                <td class="num">${getPaperTimeLimitMin(p)}分</td>
                 ${XC.modules.map(m => `<td class="num">${p.modCounts[m.id] || '—'}</td>`).join('')}
                 <td><button type="button" class="btn xs soft" data-an-paper="${esc(p.id)}">整卷刷</button></td>
               </tr>`).join('')}
@@ -4752,7 +5934,7 @@ input, select, textarea { font: inherit; color: inherit; }
       const pid = b.getAttribute('data-an-paper');
       const p = PAPER_MAP[pid];
       const ids = XC.questions.filter(q => q.paperId === pid).map(q => q.id);
-      startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`, ids, state.lobbyMode, false);
+      startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`, ids, state.lobbyMode, false, { paper: p });
     }));
   }
 
@@ -4761,6 +5943,7 @@ input, select, textarea { font: inherit; color: inherit; }
     state.drawerId = qid;
     state.drawerContextIds = contextIds && contextIds.length ? contextIds : [qid];
     state.drawerRevealed = !!store.marks[qid];
+    state.drawerOpenedAt = Date.now();
     state.noteUi.drawer.open = false;
     renderDrawer();
     document.getElementById('drawerBackdrop').hidden = false;
@@ -4801,7 +5984,9 @@ input, select, textarea { font: inherit; color: inherit; }
     bindQuestionBodyEvents(body, q, 'drawer', {
       onPick: opt => {
         state.drawerRevealed = true;
-        recordResult(q.id, opt === q.ans ? 'ok' : 'bad', opt);
+        const elap = state.drawerOpenedAt ? Math.min(600, Math.max(1, Math.round((Date.now() - state.drawerOpenedAt) / 1000))) : 0;
+        state.drawerOpenedAt = Date.now();
+        recordResult(q.id, opt === q.ans ? 'ok' : 'bad', opt, elap);
         renderDrawer();
         renderActiveView();
       },
@@ -4961,6 +6146,7 @@ input, select, textarea { font: inherit; color: inherit; }
     else if (state.view === 'list') renderListView();
     else if (state.view === 'quiz') renderQuizView();
     else if (state.view === 'shenlun') renderShenlunView();
+    else if (state.view === 'time') renderTimeView();
     else if (state.view === 'history') renderHistoryView();
     else if (state.view === 'analysis') renderAnalysisView();
   }

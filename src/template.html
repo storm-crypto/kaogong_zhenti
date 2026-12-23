@@ -34,6 +34,7 @@
     <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
   </svg>
 
@@ -55,6 +56,7 @@
       <button type="button" data-view="list"><svg class="icon"><use href="#i-list"/></svg>题目清单</button>
       <button type="button" data-view="quiz"><svg class="icon"><use href="#i-play"/></svg>刷题模式<span class="nav-badge" id="wrongNavBadge" hidden></span></button>
       <button type="button" data-view="shenlun"><svg class="icon"><use href="#i-book"/></svg>申论真题<span class="nav-badge soft" id="slNavBadge"></span></button>
+      <button type="button" data-view="time"><svg class="icon"><use href="#i-timer"/></svg>时间板块</button>
       <button type="button" data-view="history"><svg class="icon"><use href="#i-clock"/></svg>做题记录<span class="nav-badge soft" id="histNavBadge" hidden></span></button>
       <button type="button" data-view="analysis"><svg class="icon"><use href="#i-chart"/></svg>年度分析</button>
     </nav>
@@ -138,6 +140,7 @@
       <section class="view-pane" id="view-list" hidden></section>
       <section class="view-pane" id="view-quiz" hidden></section>
       <section class="view-pane" id="view-shenlun" hidden></section>
+      <section class="view-pane" id="view-time" hidden></section>
       <section class="view-pane" id="view-history" hidden></section>
       <section class="view-pane" id="view-analysis" hidden></section>
     </main>
