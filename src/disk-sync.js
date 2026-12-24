@@ -254,6 +254,21 @@
     return resp.json();
   }
 
+  async function saveWrongbookToObsidian(filename, markdown) {
+    if (!serverOnline) return { ok: false, offline: true };
+    try {
+      const resp = await fetch('/api/wrongbook/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, markdown }),
+      });
+      if (!resp.ok) return { ok: false, status: resp.status };
+      return await resp.json();
+    } catch (e) {
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
+
   window.GWY_DISK = {
     get online() { return serverOnline; },
     get syncing() { return hasPendingSync(); },
@@ -263,5 +278,6 @@
     isFileProtocol: location.protocol === 'file:',
     clearKeysEverywhere,
     writeDailySummary,
+    saveWrongbookToObsidian,
   };
 })();

@@ -30,6 +30,7 @@ OBS_ROOT = Path(os.environ.get("GWY_OBSIDIAN_ROOT", str(DEFAULT_OBS)))
 STORE_DIR = OBS_ROOT / "学习数据/wall_store"
 BACKUP_DIR = STORE_DIR / "backups"
 SUMMARY_DIR = OBS_ROOT / "学习数据/daily_summary"
+WRONGBOOK_DIR = OBS_ROOT / "学习数据/错题本"
 
 ALLOWED_KEYS = {
     "gwy_wall_v1_state",
@@ -43,6 +44,7 @@ def ensure_dirs():
     STORE_DIR.mkdir(parents=True, exist_ok=True)
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
+    WRONGBOOK_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def safe_key(k: str) -> bool:
@@ -267,6 +269,30 @@ class GwyHandler(SimpleHTTPRequestHandler):
                 "ok": True,
                 "json_path": str(SUMMARY_DIR / f"{date_str}.json"),
                 "md_path": str(SUMMARY_DIR / f"{date_str}.md"),
+            })
+            return
+
+        if path == "/api/wrongbook/save":
+            if not isinstance(body, dict) or not isinstance(body.get("markdown"), str):
+                self.send_json({"ok": False, "error": "markdown required"}, status=400)
+                return
+            raw_name = str(body.get("filename") or f"错题本-{datetime.date.today().isoformat()}.md").strip()
+            safe_name = re.sub(r'[\\/:*?"<>|\r\n]+', "_", raw_name).strip(". ")
+            if not safe_name:
+                safe_name = f"错题本-{datetime.date.today().isoformat()}.md"
+            if not safe_name.endswith(".md"):
+                safe_name += ".md"
+            safe_name = safe_name[:120]
+            if not safe_name.endswith(".md"):
+                safe_name = safe_name[:-3] + ".md"
+            with LOCK:
+                ensure_dirs()
+                out_path = WRONGBOOK_DIR / safe_name
+                atomic_write_text(out_path, body["markdown"])
+            self.send_json({
+                "ok": True,
+                "filename": safe_name,
+                "path": str(out_path),
             })
             return
 

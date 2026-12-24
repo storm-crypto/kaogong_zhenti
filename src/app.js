@@ -142,6 +142,7 @@
     analysisTab: 'my', // 'my' | 'papers'
     scoreMode: store.prefs.scoreMode === 'equal' ? 'equal' : 'weighted',
     scoreBlueprint: 'auto', // 'auto' | 'gk_fs' | 'gk_ds' | 'gd' | 'sz' | 'gz'
+    repIncludeBlank: true,
   };
 
   /* ================= HELPERS ================= */
@@ -1069,8 +1070,178 @@
     return `【${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题】\n${mat}${cleanCopyMd(q.stemMd)}\n\n${optsTxt}`;
   }
 
+  function sanitizeExportFilename(name) {
+    return String(name || '公考错题本')
+      .replace(/[\\/:*?"<>|\r\n]+/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 90) || '公考错题本';
+  }
+
+  function formatMdForExport(md, forObsidian) {
+    let s = cleanCopyMd(md);
+    if (forObsidian) {
+      s = s.replace(/!\[[^\]]*\]\(\.?\/?assets\/img\/([^)\s]+)\)/g, '![[历年真题_MD/assets/$1]]');
+    }
+    return s;
+  }
+
+  function buildWrongBookMarkdown(opts) {
+    const {
+      title = '公考行测错题本',
+      qIds = [],
+      pickedMap = null,
+      secMap = null,
+      scoreLine = '',
+      forObsidian = false,
+    } = opts || {};
+    const list = qIds.map(id => Q_MAP.get(id)).filter(Boolean);
+    const today = localDateStr(new Date());
+    const scMode = getScoreMode();
+    const lines = [];
+
+    if (forObsidian) {
+      lines.push('---', `title: ${title} 错题本`, `date: ${today}`, 'tags: [公考/错题本, 行测]', '---', '');
+    }
+    lines.push(`# ${title} · 错题本`, '');
+    lines.push(`> 导出日期：${today} ｜ 错题/待补共 **${list.length}** 题${scoreLine ? ` ｜ ${scoreLine}` : ''}`);
+    lines.push('');
+
+    // Per-module lost-points summary
+    const modAgg = {};
+    let totalLost = 0;
+    for (const q of list) {
+      const pt = getQuestionPoint(q, scMode);
+      totalLost += pt;
+      if (!modAgg[q.mod]) modAgg[q.mod] = { cnt: 0, lost: 0 };
+      modAgg[q.mod].cnt++;
+      modAgg[q.mod].lost += pt;
+    }
+    const modRows = XC.modules.filter(m => modAgg[m.id]);
+    if (modRows.length) {
+      lines.push('## 📊 分模块错题与失分统计', '', '| 模块 | 错题数 | 预估失分 |', '| :--- | ---: | ---: |');
+      for (const m of modRows) {
+        lines.push(`| ${m.name} | ${modAgg[m.id].cnt} 题 | -${fmtScore(modAgg[m.id].lost)} 分 |`);
+      }
+      lines.push(`| **合计** | **${list.length} 题** | **-${fmtScore(totalLost)} 分** |`, '');
+    }
+
+    lines.push('---', '');
+    const seenMats = new Set();
+    list.forEach((q, idx) => {
+      if (q.matId && MAT_MAP[q.matId] && !seenMats.has(q.matId)) {
+        seenMats.add(q.matId);
+        const mat = MAT_MAP[q.matId];
+        lines.push(`> [!NOTE] 📄 给定材料 ${mat.num}（${q.year} ${regionLabel(q.region)} ${q.ptype}）`);
+        for (const ml of formatMdForExport(mat.md, forObsidian).split('\n')) {
+          lines.push(`> ${ml}`);
+        }
+        lines.push('');
+      }
+      const picked = pickedMap ? (pickedMap[q.id] || '') : (store.answers[q.id] || '');
+      const mk = store.marks[q.id] || '';
+      const sec = secMap && secMap[q.id] ? secMap[q.id] : 0;
+      const pt = getQuestionPoint(q, scMode);
+      const statusTxt = picked
+        ? (picked === q.ans ? `🟡 半会/复盘（选 ${picked}，正解 **${q.ans}**）` : `❌ 答错（我的作答：**${picked}** → 正确答案：**${q.ans}**）`)
+        : (mk === 'half' ? `🟡 半会（正解 **${q.ans}**）` : `⚪ 未答/不会（正确答案：**${q.ans}**）`);
+
+      lines.push(`## ${idx + 1}. [${q.region} ${q.year} ${q.ptype} 第${q.qnum}题] ${MOD_MAP[q.mod]?.short || ''} · ${q.rawTopics.slice(0, 3).join(' / ')}`);
+      lines.push(`- ${statusTxt} ｜ 参考分值：约 ${fmtPt(pt)} 分${sec ? ` ｜ 用时：${sec}秒` : ''}`);
+      lines.push('', formatMdForExport(q.stemMd, forObsidian), '');
+      for (const o of q.options) {
+        lines.push(`${o.k}. ${formatMdForExport(o.md, forObsidian)}`);
+      }
+      lines.push('');
+      if (q.expMd) {
+        lines.push('### 官方解析', '', formatMdForExport(q.expMd, forObsidian), '');
+      }
+      if (store.notes[q.id] && store.notes[q.id].trim()) {
+        lines.push('### 我的 AI 笔记', '', store.notes[q.id].trim(), '');
+      }
+      lines.push('---', '');
+    });
+
+    return lines.join('\n');
+  }
+
+  function buildWrongBatchAiPrompt(opts) {
+    const { title = '公考行测错题', qIds = [], pickedMap = null, scoreLine = '' } = opts || {};
+    const list = qIds.map(id => Q_MAP.get(id)).filter(Boolean);
+    const slice = list.slice(0, 40);
+    const modCnt = {};
+    for (const q of list) {
+      const nm = MOD_MAP[q.mod]?.short || q.mod;
+      modCnt[nm] = (modCnt[nm] || 0) + 1;
+    }
+    const modSummary = Object.entries(modCnt).map(([k, v]) => `${k}${v}题`).join('、');
+    const items = slice.map((q, idx) => {
+      const picked = pickedMap ? (pickedMap[q.id] || '未答') : (store.answers[q.id] || '未答');
+      const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join(' | ');
+      return `【错题 ${idx + 1}】${q.year}${q.region}${q.ptype} #${q.qnum}｜${MOD_MAP[q.mod]?.short}｜考点：${q.rawTopics.join('、')}｜我选：${picked}｜正解：${q.ans}\n题干：${cleanCopyMd(q.stemMd)}\n选项：${optsTxt}`;
+    }).join('\n\n');
+
+    return [
+      `请作为资深公考行测名师，帮我对以下套卷错题做一次系统复盘诊断：`,
+      `【试卷/来源】${title}${scoreLine ? `（${scoreLine}）` : ''}`,
+      `【错题概览】共 ${list.length} 题（${modSummary}）${list.length > slice.length ? `，以下附前 ${slice.length} 题` : ''}`,
+      ``,
+      items,
+      ``,
+      `请输出：`,
+      `1. **共性失分病因 Top 3**（按丢分权重排序，指出我是知识点漏洞、审题陷阱还是速算/时间策略问题）；`,
+      `2. **逐题精简秒杀点拨**（每题 1–2 句话点出最关键的突破口与避坑点）；`,
+      `3. **下一阶段 3 天提分行动清单**（最值得优先攻克的 2–3 个高频考点）。`,
+    ].join('\n');
+  }
+
+  async function exportWrongBook(opts) {
+    const {
+      title = '公考行测错题本',
+      qIds = [],
+      pickedMap = null,
+      secMap = null,
+      scoreLine = '',
+      format = 'md',
+    } = opts || {};
+    const validIds = (qIds || []).filter(id => Q_MAP.has(id));
+    if (!validIds.length) {
+      showToast('当前没有可导出的错题');
+      return;
+    }
+    const today = localDateStr(new Date());
+    const baseName = sanitizeExportFilename(`${title}-错题本-${today}`);
+
+    if (format === 'pdf') {
+      openPrintWorksheet(`${title} · 错题打印卷 (${validIds.length}题)`, validIds, { pickedMap });
+      return;
+    }
+    if (format === 'ai') {
+      const prompt = buildWrongBatchAiPrompt({ title, qIds: validIds, pickedMap, scoreLine });
+      await copyText(prompt, `已复制 ${validIds.length} 道错题的 AI 复盘提示词`);
+      return;
+    }
+    if (format === 'obsidian') {
+      const md = buildWrongBookMarkdown({ title, qIds: validIds, pickedMap, secMap, scoreLine, forObsidian: true });
+      if (window.GWY_DISK && typeof window.GWY_DISK.saveWrongbookToObsidian === 'function' && window.GWY_DISK.online) {
+        const res = await window.GWY_DISK.saveWrongbookToObsidian(`${baseName}.md`, md);
+        if (res && res.ok) {
+          showToast(`💾 已保存到 Obsidian「学习数据/错题本/${res.filename}」`);
+          return;
+        }
+      }
+      downloadFile(`${baseName}.md`, md, 'text/markdown');
+      showToast(`本地服务未开启直存接口（重启脚本可启用），已自动下载 ${baseName}.md`);
+      return;
+    }
+    const md = buildWrongBookMarkdown({ title, qIds: validIds, pickedMap, secMap, scoreLine, forObsidian: false });
+    downloadFile(`${baseName}.md`, md, 'text/markdown');
+    showToast(`📥 已导出 ${validIds.length} 道错题到 ${baseName}.md`);
+  }
+
   // SOP §4.7: A4 / iPad PDF Print Worksheet Generator
-  function openPrintWorksheet(title, qIds) {
+  function openPrintWorksheet(title, qIds, extraOpts) {
+    const pickedMap = extraOpts && extraOpts.pickedMap ? extraOpts.pickedMap : null;
     const list = (qIds || []).map(id => Q_MAP.get(id)).filter(Boolean).slice(0, 150);
     if (!list.length) { showToast('当前没有可打印的题目'); return; }
     const win = window.open('', '_blank');
@@ -1092,8 +1263,9 @@
     }).join('');
     const ansBlocks = list.map((q, idx) => {
       const note = (store.notes[q.id] || '').trim();
+      const myPick = pickedMap ? (pickedMap[q.id] || '未答') : '';
       return `<div class="p-ans-item">
-        <div><b>第 ${idx + 1} 题（${q.year} ${esc(q.region)}${esc(q.pshort)} #${q.qnum}）</b>：答案 <b style="color:#15803d">${esc(q.ans)}</b> ｜ 考点：${esc(q.rawTopics.join('、'))}</div>
+        <div><b>第 ${idx + 1} 题（${q.year} ${esc(q.region)}${esc(q.pshort)} #${q.qnum}）</b>：${myPick ? `我的作答 <b style="color:#dc2626">${esc(myPick)}</b> → ` : ''}答案 <b style="color:#15803d">${esc(q.ans)}</b> ｜ 考点：${esc(q.rawTopics.join('、'))}</div>
         <div class="md-body" style="margin-top:4px;color:#334155">${renderMd(q.expMd)}</div>
         ${note ? `<div class="p-note"><b>我的 AI 笔记：</b><div class="md-body">${renderMd(note)}</div></div>` : ''}
       </div>`;
@@ -1927,6 +2099,7 @@
           const pqs = qsByPaper[p.id] || [];
           const pIds = pqs.map(q => q.id);
           const acc = computeAccuracy(pIds);
+          const pWrongIds = pIds.filter(id => store.marks[id] === 'bad' || store.marks[id] === 'half');
           const pSc = acc.done ? computeScoreFromMarks(pIds) : null;
           const isAllDone = pSc && acc.done >= p.qCount;
           const pTier = pSc ? getScoreTier(isAllDone ? pSc.earned : pSc.doneScore100) : null;
@@ -1940,6 +2113,7 @@
                 <span>${p.qCount}题 · ${getPaperTimeLimitMin(p)}分</span>
                 ${acc.done ? `<span style="color:var(--ok)">${acc.done}刷 ${acc.rate}%</span>` : '<span>未刷</span>'}
                 <button type="button" class="btn xs soft" data-start-paper="${esc(p.id)}">整卷刷</button>
+                ${pWrongIds.length ? `<button type="button" class="btn xs bad" data-wall-exp-wrong="${esc(p.id)}" title="导出本卷 ${pWrongIds.length} 道错题/半会题为 Markdown">📥 错题(${pWrongIds.length})</button>` : ''}
               </div>
               ${pSc ? `<div class="wall-paper-score" title="${isAllDone ? '整卷已完成，按本卷100分加权判分' : `已刷 ${acc.done}/${p.qCount} 题，卷面实得 ${fmtScore(pSc.earned)} 分；若保持当前正确率整卷折合 ${fmtScore(pSc.doneScore100)} 分`}">
                 <span class="score-pill sm ${pTier.cls}">${isAllDone ? `得分 ${fmtScore(pSc.earned)}分` : `实得 ${fmtScore(pSc.earned)}分 · 折合 ${fmtScore(pSc.doneScore100)}分`}</span>
@@ -1975,6 +2149,21 @@
         const p = PAPER_MAP[pid];
         const ids = (qsByPaper[pid] || []).map(q => q.id);
         startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype} · 整卷${ids.length}题）`, ids, state.lobbyMode, false, { paper: p });
+      });
+    });
+    pane.querySelectorAll('[data-wall-exp-wrong]').forEach(b => {
+      b.addEventListener('click', () => {
+        const pid = b.getAttribute('data-wall-exp-wrong');
+        const p = PAPER_MAP[pid];
+        const pIds = (qsByPaper[pid] || []).map(q => q.id);
+        const wIds = pIds.filter(id => store.marks[id] === 'bad' || store.marks[id] === 'half');
+        const pSc = computeScoreFromMarks(pIds);
+        exportWrongBook({
+          title: `${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`,
+          qIds: wIds,
+          scoreLine: `已刷 ${pSc.done}/${p.qCount} 题 · 实得 ${fmtScore(pSc.earned)} 分`,
+          format: 'md',
+        });
       });
     });
 
@@ -2499,13 +2688,21 @@
     const sc = computeQuizScore(qz, scMode);
     const scAlt = computeQuizScore(qz, scMode === 'weighted' ? 'equal' : 'weighted');
     const tier = getScoreTier(sc.score100);
+    const wrongOnlyIds = [];
     const wrongIds = [];
     for (const id of qz.ids) {
       const q = Q_MAP.get(id);
       const p = qz.picked[id];
-      if (!p || (q && p !== q.ans)) wrongIds.push(id);
+      if (!p) {
+        wrongIds.push(id);
+      } else if (q && p !== q.ans) {
+        wrongOnlyIds.push(id);
+        wrongIds.push(id);
+      }
     }
     const right = sc.right, wrong = sc.wrong, blank = sc.blank;
+    const exportTargetIds = (state.repIncludeBlank || !wrongOnlyIds.length) ? wrongIds : wrongOnlyIds;
+    const repScoreLine = `${sc.isFullPaper ? `预估 ${fmtScore(sc.score100)}/100分` : `实得 ${fmtScore(sc.earned)}/${fmtScore(sc.fullPossible)}分（折合 ${fmtScore(sc.score100)}分）`} · 正确率 ${rate}% · 用时 ${fmtSec(qz.sec)}`;
     const byMod = sc.byMod;
     const rate = qz.ids.length ? Math.round((right / qz.ids.length) * 100) : 0;
     const avgSec = qz.ids.length ? Math.round(qz.sec / qz.ids.length) : 0;
@@ -2561,6 +2758,21 @@
           <div class="kpi-card"><div class="k-label">总耗时${qz.limitSec > 0 ? ' vs 限时' : ''}</div><div class="k-val" style="color:${limitDelta !== null && limitDelta < 0 ? 'var(--bad)' : 'var(--ink)'}">${fmtSec(qz.sec)}</div><div class="k-sub">${qz.limitSec > 0 ? (limitDelta >= 0 ? `✓ 在 ${Math.round(qz.limitSec / 60)} 分钟限时内完成` : `⚠️ 超出限时 ${fmtMinSec(-limitDelta)}`) : '正计时模式'}</div></div>
           <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec}s</div><div class="k-sub">参考均速：≤ ${refAvgSec}s / 题</div></div>
         </div>
+        ${wrongIds.length ? `
+          <div class="wrong-export-bar">
+            <div class="wrong-export-left">
+              <b>📤 导出本卷错题（共 ${exportTargetIds.length} 题）</b>
+              <small>自动附带给定材料、你的作答、官方解析与分模块失分统计</small>
+              ${wrong > 0 && blank > 0 ? `<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text);cursor:pointer;margin-left:6px"><input type="checkbox" id="repIncBlankChk" ${state.repIncludeBlank ? 'checked' : ''}>含未答题(${blank})</label>` : ''}
+            </div>
+            <div class="wrong-export-actions">
+              <button type="button" class="btn sm primary" id="repExpMdBtn">📥 导出错题本 (.md)</button>
+              ${window.GWY_DISK?.online ? `<button type="button" class="btn sm ok" id="repExpObsBtn" title="直接写入 Obsidian 公务员备考/学习数据/错题本/（自动转换图片双向链接）">💾 存入 Obsidian</button>` : ''}
+              <button type="button" class="btn sm soft" id="repExpPdfBtn">🖨 打印 / 存 PDF 错题卷</button>
+              <button type="button" class="btn sm" id="repExpAiBtn">🤖 复制给 AI 复盘</button>
+            </div>
+          </div>
+        ` : ''}
         <h3 style="margin:16px 0 8px;font-size:14.5px">📊 各板块得分、正确率与耗时明细</h3>
         <div style="overflow-x:auto">
           <table class="data-table">
@@ -2620,6 +2832,22 @@
       renderRangeStats();
       renderQuizReport(pane);
     }));
+    pane.querySelector('#repIncBlankChk')?.addEventListener('change', e => {
+      state.repIncludeBlank = e.target.checked;
+      renderQuizReport(pane);
+    });
+    const runRepExport = fmt => exportWrongBook({
+      title: qz.title,
+      qIds: exportTargetIds,
+      pickedMap: qz.picked,
+      secMap: qz.qSecs,
+      scoreLine: repScoreLine,
+      format: fmt,
+    });
+    pane.querySelector('#repExpMdBtn')?.addEventListener('click', () => runRepExport('md'));
+    pane.querySelector('#repExpObsBtn')?.addEventListener('click', () => runRepExport('obsidian'));
+    pane.querySelector('#repExpPdfBtn')?.addEventListener('click', () => runRepExport('pdf'));
+    pane.querySelector('#repExpAiBtn')?.addEventListener('click', () => runRepExport('ai'));
     pane.querySelector('#repRetryWrongBtn')?.addEventListener('click', () => {
       startQuizSession(`错题重刷：${qz.title}`, wrongIds, 'instant', false);
     });
@@ -3920,7 +4148,11 @@
               ${modChips ? `<div class="sess-mod-chips">${modChips}</div>` : ''}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${s.wrongIds && s.wrongIds.length ? `<button type="button" class="btn sm bad" data-sess-wrong="${esc(s.id)}">⚡ 重刷错题 (${s.wrongIds.length})</button>` : ''}
+              ${s.wrongIds && s.wrongIds.length ? `
+                <button type="button" class="btn sm bad" data-sess-wrong="${esc(s.id)}">⚡ 重刷错题 (${s.wrongIds.length})</button>
+                <button type="button" class="btn sm soft" data-sess-exp-md="${esc(s.id)}" title="导出本次会话错题为 Markdown">📥 导出错题</button>
+                <button type="button" class="btn sm" data-sess-exp-pdf="${esc(s.id)}" title="导出本次会话错题为 A4/iPad PDF 打印卷">🖨 PDF</button>
+              ` : ''}
               ${s.qIds && s.qIds.length ? `<button type="button" class="btn sm soft" data-sess-redo="${esc(s.id)}">再刷一遍</button>` : ''}
               <button type="button" class="btn sm" data-sess-del="${esc(s.id)}" title="删除此条会话记录">删除</button>
             </div>
@@ -4087,6 +4319,22 @@
     pane.querySelectorAll('[data-sess-wrong]').forEach(b => b.addEventListener('click', () => {
       const s = (store.sessions || []).find(x => x.id === b.getAttribute('data-sess-wrong'));
       if (s && s.wrongIds?.length) startQuizSession(`错题重刷：${s.title}`, s.wrongIds, 'instant', false);
+    }));
+    pane.querySelectorAll('[data-sess-exp-md]').forEach(b => b.addEventListener('click', () => {
+      const s = (store.sessions || []).find(x => x.id === b.getAttribute('data-sess-exp-md'));
+      if (!s || !s.wrongIds?.length) return;
+      const sSc = computeSessionScore(s);
+      exportWrongBook({
+        title: s.title,
+        qIds: s.wrongIds,
+        scoreLine: `估分 ${fmtScore(sSc.score100)}分 · 正确率 ${s.rate}% · 用时 ${fmtSec(s.sec)}`,
+        format: 'md',
+      });
+    }));
+    pane.querySelectorAll('[data-sess-exp-pdf]').forEach(b => b.addEventListener('click', () => {
+      const s = (store.sessions || []).find(x => x.id === b.getAttribute('data-sess-exp-pdf'));
+      if (!s || !s.wrongIds?.length) return;
+      exportWrongBook({ title: s.title, qIds: s.wrongIds, format: 'pdf' });
     }));
     pane.querySelectorAll('[data-sess-redo]').forEach(b => b.addEventListener('click', () => {
       const s = (store.sessions || []).find(x => x.id === b.getAttribute('data-sess-redo'));
@@ -4288,6 +4536,7 @@
             <tbody>
               ${XC.papers.filter(p => state.region === 'all' || p.region === state.region).map(p => {
                 const pIds = qsByPaperAn[p.id] || [];
+                const pWrongIds = pIds.filter(id => store.marks[id] === 'bad' || store.marks[id] === 'half');
                 const pSc = computeScoreFromMarks(pIds, scMode);
                 const isAll = pSc.done >= p.qCount;
                 const pTier = pSc.done ? getScoreTier(isAll ? pSc.earned : pSc.doneScore100) : null;
@@ -4299,7 +4548,10 @@
                   <td class="num">${getPaperTimeLimitMin(p)}分</td>
                   ${XC.modules.map(m => `<td class="num">${p.modCounts[m.id] || '—'}</td>`).join('')}
                   <td class="num">${pSc.done ? `<span class="score-pill sm ${pTier.cls}" title="已刷 ${pSc.done}/${p.qCount} 题，答对 ${pSc.ok} 题">${isAll ? `${fmtScore(pSc.earned)}分` : `${fmtScore(pSc.earned)}分(折${fmtScore(pSc.doneScore100)})`}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
-                  <td><button type="button" class="btn xs soft" data-an-paper="${esc(p.id)}">整卷刷</button></td>
+                  <td style="white-space:nowrap">
+                    <button type="button" class="btn xs soft" data-an-paper="${esc(p.id)}">整卷刷</button>
+                    ${pWrongIds.length ? `<button type="button" class="btn xs bad" data-an-exp-wrong="${esc(p.id)}" title="导出本卷 ${pWrongIds.length} 道错题">📥 错题(${pWrongIds.length})</button>` : ''}
+                  </td>
                 </tr>`;
               }).join('')}
             </tbody>
@@ -4324,6 +4576,19 @@
       const p = PAPER_MAP[pid];
       const ids = XC.questions.filter(q => q.paperId === pid).map(q => q.id);
       startQuizSession(`${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`, ids, state.lobbyMode, false, { paper: p });
+    }));
+    pane.querySelectorAll('[data-an-exp-wrong]').forEach(b => b.addEventListener('click', () => {
+      const pid = b.getAttribute('data-an-exp-wrong');
+      const p = PAPER_MAP[pid];
+      const pIds = qsByPaperAn[pid] || [];
+      const wIds = pIds.filter(id => store.marks[id] === 'bad' || store.marks[id] === 'half');
+      const pSc = computeScoreFromMarks(pIds, scMode);
+      exportWrongBook({
+        title: `${p.year}年${regionLabel(p.region)}行测（${p.ptype}）`,
+        qIds: wIds,
+        scoreLine: `已刷 ${pSc.done}/${p.qCount} 题 · 实得 ${fmtScore(pSc.earned)} 分`,
+        format: 'md',
+      });
     }));
   }
 
@@ -4481,16 +4746,11 @@
     document.getElementById('expWrongMdBtn').onclick = () => {
       const wrongs = XC.questions.filter(q => store.marks[q.id] === 'bad' || store.marks[q.id] === 'half');
       if (!wrongs.length) { showToast('当前没有错题或半会记录'); return; }
-      const lines = [`# 公考行测错题本（导出于 ${new Date().toISOString().slice(0, 10)}）`, '', `> 共 ${wrongs.length} 题`, ''];
-      for (const q of wrongs) {
-        lines.push(`## ${q.year} ${q.ptype} 第${q.qnum}题｜${MOD_MAP[q.mod]?.short}｜${q.rawTopics.join('、')}`);
-        lines.push(`- 状态：${store.marks[q.id] === 'bad' ? '🔴 不会' : '🟡 半会'} ｜ 我的作答：${store.answers[q.id] || '无'} ｜ 正确答案：**${q.ans}**`);
-        lines.push('', q.stemMd, '', ...q.options.map(o => `${o.k}. ${o.md}`), '');
-        if (store.notes[q.id]?.trim()) lines.push('### 我的笔记 / AI 解析', '', store.notes[q.id].trim(), '');
-        lines.push('---', '');
-      }
-      downloadFile(`公考错题本-${new Date().toISOString().slice(0, 10)}.md`, lines.join('\n'), 'text/markdown');
-      showToast(`已导出 ${wrongs.length} 道错题到 Markdown`);
+      exportWrongBook({
+        title: '公考行测全库错题本',
+        qIds: wrongs.map(q => q.id),
+        format: 'md',
+      });
     };
     document.getElementById('expNoteMdBtn').onclick = () => {
       const lines = [`# 公考 AI 解析笔记与申论草稿（${new Date().toISOString().slice(0, 10)}）`, ''];

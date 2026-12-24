@@ -403,6 +403,16 @@ input, select, textarea { font: inherit; color: inherit; }
   font-size: 11.5px; font-family: var(--mono); background: var(--m-bg); color: var(--m-c); border: 1px solid var(--m-bd);
 }
 
+.wrong-export-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 12px 15px; margin: 12px 0 6px; border-radius: 12px;
+  background: var(--bad-bg); border: 1.5px solid var(--bad-bd);
+}
+.wrong-export-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wrong-export-left b { font-size: 13.5px; color: var(--bad); }
+.wrong-export-left small { font-size: 11.5px; color: var(--muted); }
+.wrong-export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+
 /* Card container */
 .card {
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
