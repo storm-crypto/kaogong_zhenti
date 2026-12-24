@@ -5,6 +5,7 @@
 **国考 · 广东省考 · 深圳市考 · 广州市考（2008–2026）行测考点直刷 · 考场控时追踪 · 申论双栏精读系统**
 
 [![在线体验 GitHub Pages](https://img.shields.io/badge/在线直接刷题-GitHub%20Pages-0f172a?style=for-the-badge&logo=github)](https://storm-crypto.github.io/kaogong_zhenti/)
+[![配套 AI 备考教练 gwy-coach](https://img.shields.io/badge/配套AI教练-gwy--coach-7c3aed?style=for-the-badge&logo=obsidian)](https://github.com/storm-crypto/gwy-coach)
 ![行测 96 套 / 10,635 题](https://img.shields.io/badge/行测-96%20套%20%2F%2010%2C635%20题-2563eb?style=for-the-badge)
 ![申论 106 套 / 399 题](https://img.shields.io/badge/申论-106%20套%20%2F%20399%20题-ea580c?style=for-the-badge)
 ![考场控时追踪](https://img.shields.io/badge/新特性-分板块实时耗时追踪-dc2626?style=for-the-badge)
@@ -128,10 +129,26 @@
 ## ✨ 更多贴心功能
 
 - **离线 AI 解析笔记（Markdown + KaTeX 公式）**：每道行测与申论题内置「我的笔记 / AI 解析」卡片，支持 **🤖 一键复制名师速解 Prompt**、**📋 一键粘贴/追加 AI 解析**，预览/编辑/分屏三模式实时离线渲染公式与表格。
-- **无缝联动 Obsidian**：每题支持 `📋 复制题目`、`📋 /wrong` 标准错题模板；顶部支持 `gwy_wall_backup_v2` 智能合并备份、导出错题本 / AI 笔记 / 做题日志 `.md`。
+- **无缝联动 Obsidian & AI 教练（[gwy-coach](https://github.com/storm-crypto/gwy-coach)）**：每题内置 **`📥 送教练`** 一键入队按钮（本地服务在线时直接写入 `学习数据/wrong_queue.json`，离线自动降级复制 `/wrong` 模板）；支持 `📋 复制题目`、`gwy_wall_backup_v2` 智能合并备份、导出错题本 / AI 笔记 / 做题日志 `.md`。
 - **A4 / iPad PDF 打印卷 (`🖨 打印/PDF`)**：一键生成干净排版打印卷（自动防截断，可选「保留演算留白」「末页附参考答案与 AI 笔记」），`Cmd/Ctrl + P` 存 PDF 直接导进 GoodNotes 手写刷题。
 - **本地自动落盘服务 (`server.py`)**：零依赖 Python 标准库本地服务（端口 `8791`），页面透明代理 `localStorage`，每刷一题原子写入 Obsidian `学习数据/wall_store/`，附带每日自动快照、清空前二次确认 + 自动留存 `pre_clear_*.json` 恢复快照，以及一键写入每日 Obsidian 战报。
 - **深浅双色主题**：右上角一键切换护眼浅色 / 夜间深色模式，全视图与图表自适应配色。
+
+---
+
+## 🤖 配套联动：Obsidian AI 备考教练（[gwy-coach](https://github.com/storm-crypto/gwy-coach)）
+
+想要在刷题之外自动看清**行测七大模块水平与控速短板、351 细分考点薄弱雷达、错题精讲归档与双面板进度总览**，推荐搭配配套开源 Skill —— **[storm-crypto/gwy-coach](https://github.com/storm-crypto/gwy-coach)**（广东省考 + 国考双线）：
+
+```mermaid
+flowchart LR
+    A["公考真题墙 (本仓库)<br/>高频刷题 · 分板块计时 · 📥 送教练"] -->|"自动落盘 wall_store / wrong_queue"| B["Obsidian 公务员备考库"]
+    B -->|"自动分析 7 大模块 & 351 细分考点"| C["gwy-coach AI 教练<br/>/load · /wrong queue · /paper · /shenlun"]
+    C -->|"/desk 一键生成"| D["Obsidian 原生总控看板 (Markdown + Bases)<br/>+ 本地 HTML 可视化驾驶舱"]
+```
+
+- **一键入队免复制**：本地启动 `server.py` 后，在本站任意行测题点击顶部 **`📥 送教练`**（调用 `POST /api/queue/wrong`），题目会自动落盘到 `学习数据/wrong_queue.json`；回到 AI 教练对话发送 `/wrong queue` 即可逐题精讲并生成带 YAML 属性的 Obsidian 错题卡。
+- **全自动进度与薄弱点诊断**：`gwy-coach` 直接复用本站 `wall_store/gwy_wall_v1_state.json`、`sessions`、`slDrafts` 与 `data/index-meta.js`，运行 `/desk` 即可同时刷新 **Obsidian 原生看板（含官方 Bases 交互筛选表）** 与 **本地 HTML 驾驶舱**。
 
 ---
 
@@ -173,7 +190,7 @@ python3 server.py
 ```text
 kaogong_zhenti/
 ├── index.html                  # 编译产物主入口（325 KB，纯静态）
-├── server.py                   # 零依赖本地落盘与快照服务（Python 标准库，端口 8791）
+├── server.py                   # 零依赖本地落盘、快照与教练错题队列 API 服务（端口 8791）
 ├── 启动公考刷题.command         # macOS 一键双击启动器
 ├── build_wall.py               # 静态编译器（读取 Markdown 源库生成分片与 index.html）
 ├── rebuild_all.sh              # 一键重编 + 4 项自动化门禁校验脚本
@@ -209,6 +226,7 @@ bash rebuild_all.sh
 
 ## 🙏 致谢与声明
 
+- 配套 AI 备考教练 Skill：[storm-crypto/gwy-coach](https://github.com/storm-crypto/gwy-coach)（Obsidian 双面板 + 错题精讲队列联动）
 - 真题文本与原题图来源：[ProfessorZhi/gwy-zhenti](https://github.com/ProfessorZhi/gwy-zhenti)
 - 数学公式离线渲染：[KaTeX](https://katex.org/)
 - 本项目仅供个人备考学习与技术交流使用，请勿用于商业用途。如果对你有帮助，欢迎点个 **Star ⭐** 支持！

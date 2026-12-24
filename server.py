@@ -31,6 +31,7 @@ STORE_DIR = OBS_ROOT / "学习数据/wall_store"
 BACKUP_DIR = STORE_DIR / "backups"
 SUMMARY_DIR = OBS_ROOT / "学习数据/daily_summary"
 WRONGBOOK_DIR = OBS_ROOT / "学习数据/错题本"
+WRONG_QUEUE_FILE = OBS_ROOT / "学习数据/wrong_queue.json"
 
 ALLOWED_KEYS = {
     "gwy_wall_v1_state",
@@ -135,6 +136,31 @@ def save_key(key: str, value: str):
     return True
 
 
+def read_wrong_queue():
+    ensure_dirs()
+    if not WRONG_QUEUE_FILE.exists():
+        return []
+    try:
+        data = json.loads(WRONG_QUEUE_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("items"), list):
+            return data["items"]
+        if isinstance(data, list):
+            return data
+    except Exception:
+        pass
+    return []
+
+
+def write_wrong_queue(items):
+    ensure_dirs()
+    payload = {
+        "updated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "count": len(items),
+        "items": items,
+    }
+    atomic_write_text(WRONG_QUEUE_FILE, json.dumps(payload, ensure_ascii=False, indent=2))
+
+
 class GwyHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE_ROOT), **kwargs)
@@ -181,6 +207,15 @@ class GwyHandler(SimpleHTTPRequestHandler):
                 "disk_bytes": total_bytes,
                 "keys": keys,
                 "meta": meta,
+            })
+            return
+        if path == "/api/queue/wrong":
+            with LOCK:
+                items = read_wrong_queue()
+            self.send_json({
+                "ok": True,
+                "count": len(items),
+                "items": items,
             })
             return
         super().do_GET()
@@ -294,6 +329,57 @@ class GwyHandler(SimpleHTTPRequestHandler):
                 "filename": safe_name,
                 "path": str(out_path),
             })
+            return
+
+        if path == "/api/queue/wrong":
+            if not isinstance(body, dict) or not str(body.get("qid") or "").strip():
+                self.send_json({"ok": False, "error": "qid required"}, status=400)
+                return
+            qid = str(body["qid"]).strip()
+            item = {
+                "qid": qid,
+                "region": str(body.get("region") or ""),
+                "year": body.get("year") or "",
+                "ptype": str(body.get("ptype") or ""),
+                "qnum": body.get("qnum") or "",
+                "mod": str(body.get("mod") or ""),
+                "module": str(body.get("module") or ""),
+                "topic": str(body.get("topic") or ""),
+                "ans": str(body.get("ans") or ""),
+                "picked": str(body.get("picked") or ""),
+                "sec": body.get("sec") or 0,
+                "stem": str(body.get("stem") or "")[:4000],
+                "options": str(body.get("options") or "")[:3000],
+                "material": str(body.get("material") or "")[:4000],
+                "note": str(body.get("note") or "")[:2000],
+                "queued_at": datetime.datetime.now().isoformat(timespec="seconds"),
+            }
+            with LOCK:
+                items = [x for x in read_wrong_queue() if str(x.get("qid") or "") != qid]
+                items.insert(0, item)
+                write_wrong_queue(items)
+                count = len(items)
+            self.send_json({"ok": True, "qid": qid, "count": count, "path": str(WRONG_QUEUE_FILE)})
+            return
+
+        if path == "/api/queue/wrong/remove":
+            if not isinstance(body, dict):
+                self.send_json({"ok": False, "error": "body must be object"}, status=400)
+                return
+            qids = set()
+            if body.get("qid"):
+                qids.add(str(body["qid"]).strip())
+            if isinstance(body.get("qids"), list):
+                qids.update(str(x).strip() for x in body["qids"] if str(x).strip())
+            with LOCK:
+                items = read_wrong_queue()
+                if body.get("all"):
+                    remaining = []
+                else:
+                    remaining = [x for x in items if str(x.get("qid") or "") not in qids]
+                removed = len(items) - len(remaining)
+                write_wrong_queue(remaining)
+            self.send_json({"ok": True, "removed": removed, "remaining": len(remaining)})
             return
 
         self.send_json({"ok": False, "error": "not found"}, status=404)

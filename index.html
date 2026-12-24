@@ -1486,6 +1486,21 @@ input, select, textarea { font: inherit; color: inherit; }
     }
   }
 
+  async function enqueueWrongForCoach(item) {
+    if (!serverOnline) return { ok: false, offline: true };
+    try {
+      const resp = await fetch('/api/queue/wrong', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item || {}),
+      });
+      if (!resp.ok) return { ok: false, status: resp.status };
+      return await resp.json();
+    } catch (e) {
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
+
   window.GWY_DISK = {
     get online() { return serverOnline; },
     get syncing() { return hasPendingSync(); },
@@ -1496,6 +1511,7 @@ input, select, textarea { font: inherit; color: inherit; }
     clearKeysEverywhere,
     writeDailySummary,
     saveWrongbookToObsidian,
+    enqueueWrongForCoach,
   };
 })();
 </script>
@@ -5443,6 +5459,7 @@ input, select, textarea { font: inherit; color: inherit; }
           <button type="button" class="btn xs ${isFav ? 'half' : ''}" data-q-fav="1">${isFav ? '★ 已收藏' : '☆ 收藏'}</button>
           <button type="button" class="btn xs" data-q-copy-plain="1" title="复制纯净题干与选项">📋 复制题目</button>
           <button type="button" class="btn xs" data-q-copy-wrong="1" title="复制标准 /wrong 错题归档模板给 Obsidian Coach">📋 /wrong</button>
+          <button type="button" class="btn xs soft" data-q-send-coach="1" title="一键送入 Obsidian 公考教练待讲队列（学习数据/wrong_queue.json）">📥 送教练</button>
           <button type="button" class="btn xs soft" data-q-copy-ai="1"><svg class="icon"><use href="#i-spark"/></svg>🤖 问 AI</button>
         </div>
       </div>
@@ -5517,6 +5534,37 @@ input, select, textarea { font: inherit; color: inherit; }
     container.querySelector('[data-q-copy-wrong]')?.addEventListener('click', () => {
       const picked = host === 'quiz' && state.quiz ? state.quiz.picked[q.id] : store.answers[q.id];
       copyText(buildWrongCardTemplate(q, picked), '已复制 /wrong 错题模板，可直接贴给 Obsidian Coach');
+    });
+    container.querySelector('[data-q-send-coach]')?.addEventListener('click', async () => {
+      const picked = host === 'quiz' && state.quiz ? state.quiz.picked[q.id] : store.answers[q.id];
+      const logsArr = store.logs[q.id] || [];
+      const lastSec = logsArr.length ? (logsArr[logsArr.length - 1].sec || 0) : 0;
+      const mat = q.matId && MAT_MAP[q.matId] ? cleanCopyMd(MAT_MAP[q.matId].md) : '';
+      const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
+      if (window.GWY_DISK && window.GWY_DISK.online && typeof window.GWY_DISK.enqueueWrongForCoach === 'function') {
+        const res = await window.GWY_DISK.enqueueWrongForCoach({
+          qid: q.id,
+          region: q.region,
+          year: q.year,
+          ptype: q.ptype,
+          qnum: q.qnum,
+          mod: q.mod,
+          module: MOD_MAP[q.mod]?.name || q.mod,
+          topic: (q.rawTopics || []).join('、'),
+          ans: q.ans,
+          picked: picked || '',
+          sec: lastSec,
+          stem: cleanCopyMd(q.stemMd),
+          options: optsTxt,
+          material: mat,
+          note: store.notes[q.id] || '',
+        });
+        if (res && res.ok) {
+          showToast(`📥 已送入教练队列（当前 ${res.count} 题），在对话发 /wrong queue 即可精讲归档`);
+          return;
+        }
+      }
+      copyText(buildWrongCardTemplate(q, picked), '本地服务未启动，已改为复制 /wrong 模板（启动 server.py 可一键入队）');
     });
     container.querySelector('[data-q-copy-ai]')?.addEventListener('click', () => {
       const picked = host === 'quiz' && state.quiz ? state.quiz.picked[q.id] : store.answers[q.id];

@@ -269,6 +269,21 @@
     }
   }
 
+  async function enqueueWrongForCoach(item) {
+    if (!serverOnline) return { ok: false, offline: true };
+    try {
+      const resp = await fetch('/api/queue/wrong', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item || {}),
+      });
+      if (!resp.ok) return { ok: false, status: resp.status };
+      return await resp.json();
+    } catch (e) {
+      return { ok: false, error: String(e && e.message ? e.message : e) };
+    }
+  }
+
   window.GWY_DISK = {
     get online() { return serverOnline; },
     get syncing() { return hasPendingSync(); },
@@ -279,5 +294,6 @@
     clearKeysEverywhere,
     writeDailySummary,
     saveWrongbookToObsidian,
+    enqueueWrongForCoach,
   };
 })();
