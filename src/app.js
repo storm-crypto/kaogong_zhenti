@@ -54,6 +54,7 @@
   } catch {}
 
   function saveStore() {
+    store._updatedAt = Date.now();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
     updateBadges();
   }
@@ -934,7 +935,7 @@
     return '同日刚刚';
   }
 
-  function recordResult(qid, res, opt, sec, note) {
+  function recordResult(qid, res, opt, sec, note, deferSave) {
     store.marks[qid] = res;
     if (opt) store.answers[qid] = opt;
     if (!store.logs[qid]) store.logs[qid] = [];
@@ -943,7 +944,7 @@
     if (sec) entry.sec = sec;
     if (note && note.trim()) entry.note = note.trim();
     store.logs[qid].push(entry);
-    saveStore();
+    if (!deferSave) saveStore();
   }
 
   function deleteLogEntry(qid, idx) {
@@ -1410,9 +1411,19 @@
     if (!pill || !window.GWY_DISK) return;
     if (window.GWY_DISK.online) {
       const kb = (window.GWY_DISK.diskBytes / 1024).toFixed(1);
-      pill.classList.remove('offline');
-      pill.textContent = `🟢 本地落盘已同步 (${kb} KB)`;
-      pill.title = `自动原子写入 Obsidian：${window.GWY_DISK.storeDir}`;
+      if (window.GWY_DISK.syncError) {
+        pill.classList.add('offline');
+        pill.textContent = `🔴 落盘失败 (${window.GWY_DISK.syncError})`;
+        pill.title = `同步异常：${window.GWY_DISK.syncError}（点击检查数据与备份）`;
+      } else if (window.GWY_DISK.syncing) {
+        pill.classList.remove('offline');
+        pill.textContent = `🟡 正在同步落盘...`;
+        pill.title = `正在写入 Obsidian：${window.GWY_DISK.storeDir}`;
+      } else {
+        pill.classList.remove('offline');
+        pill.textContent = `🟢 本地落盘已同步 (${kb} KB)`;
+        pill.title = `自动原子写入 Obsidian：${window.GWY_DISK.storeDir}`;
+      }
     } else {
       pill.classList.add('offline');
       pill.textContent = window.GWY_DISK.isFileProtocol ? '⚠️ 离线模式（未落盘）' : '⚪ 仅浏览器保存';
@@ -2461,19 +2472,22 @@
 
   function finishQuiz() {
     const qz = state.quiz;
-    if (!qz) return;
+    if (!qz || qz.submitted) return;
     commitCurQuestionTime();
-    // Record exam-mode answers to persistent store
+    // Batch-record exam-mode answers in memory first, then persist ONCE atomically
+    let recordedAny = false;
     if (qz.mode === 'exam') {
       for (const id of qz.ids) {
         const q = Q_MAP.get(id);
         const p = qz.picked[id];
-        if (p) {
-          recordResult(id, p === q.ans ? 'ok' : 'bad', p, qz.qSecs[id] || 1);
+        if (q && p) {
+          recordResult(id, p === q.ans ? 'ok' : 'bad', p, qz.qSecs[id] || 1, '', true);
+          recordedAny = true;
         }
       }
     }
     saveQuizSession(qz);
+    if (recordedAny && !qz.savedSessionId) saveStore();
     qz.submitted = true;
     stopQuizTimer();
     renderQuizView();
