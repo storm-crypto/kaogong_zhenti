@@ -360,7 +360,48 @@ input, select, textarea { font: inherit; color: inherit; }
 .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
 .tag.half { background: var(--half-bg); color: var(--half); border-color: var(--half-bd); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+.tag.soft { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-bd); }
 .tag.dup { background: var(--soft); color: var(--muted); border-style: dashed; }
+
+/* Score pills, hero banner & scoring rules */
+.score-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; font-family: var(--mono);
+  background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-bd); white-space: nowrap;
+}
+.score-pill.sm { padding: 1px 6px; font-size: 10.5px; }
+.score-pill.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+.score-pill.half { background: var(--half-bg); color: var(--half); border-color: var(--half-bd); }
+.score-pill.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+.wall-paper-score { margin-top: 2px; }
+
+.score-hero-banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+  padding: 14px 18px; margin-bottom: 14px; border-radius: 13px;
+  background: linear-gradient(135deg, var(--accent-bg), var(--soft));
+  border: 1.5px solid var(--accent-bd);
+}
+.score-hero-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.score-hero-label { font-size: 12px; font-weight: 750; color: var(--muted); }
+.score-hero-val-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.score-hero-num { font-family: var(--mono); font-size: 34px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+.score-hero-unit { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--muted); }
+.score-hero-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.score-hero-sub b { color: var(--ink); }
+.score-hero-switch { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+.score-rule-box {
+  margin-top: 12px; padding: 9px 13px; border-radius: 10px;
+  background: var(--soft); border: 1px solid var(--line); font-size: 12px; color: var(--text);
+}
+.score-rule-box summary { cursor: pointer; font-weight: 700; color: var(--ink); user-select: none; }
+.score-rule-body { margin-top: 8px; line-height: 1.65; }
+.score-rule-body p { margin: 0 0 6px; }
+.score-rule-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.score-rule-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px;
+  font-size: 11.5px; font-family: var(--mono); background: var(--m-bg); color: var(--m-c); border: 1px solid var(--m-bd);
+}
 
 /* Card container */
 .card {

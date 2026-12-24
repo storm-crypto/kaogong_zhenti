@@ -368,7 +368,48 @@ input, select, textarea { font: inherit; color: inherit; }
 .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
 .tag.half { background: var(--half-bg); color: var(--half); border-color: var(--half-bd); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+.tag.soft { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-bd); }
 .tag.dup { background: var(--soft); color: var(--muted); border-style: dashed; }
+
+/* Score pills, hero banner & scoring rules */
+.score-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; font-family: var(--mono);
+  background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-bd); white-space: nowrap;
+}
+.score-pill.sm { padding: 1px 6px; font-size: 10.5px; }
+.score-pill.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+.score-pill.half { background: var(--half-bg); color: var(--half); border-color: var(--half-bd); }
+.score-pill.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+.wall-paper-score { margin-top: 2px; }
+
+.score-hero-banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+  padding: 14px 18px; margin-bottom: 14px; border-radius: 13px;
+  background: linear-gradient(135deg, var(--accent-bg), var(--soft));
+  border: 1.5px solid var(--accent-bd);
+}
+.score-hero-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.score-hero-label { font-size: 12px; font-weight: 750; color: var(--muted); }
+.score-hero-val-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.score-hero-num { font-family: var(--mono); font-size: 34px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+.score-hero-unit { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--muted); }
+.score-hero-sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.score-hero-sub b { color: var(--ink); }
+.score-hero-switch { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+.score-rule-box {
+  margin-top: 12px; padding: 9px 13px; border-radius: 10px;
+  background: var(--soft); border: 1px solid var(--line); font-size: 12px; color: var(--text);
+}
+.score-rule-box summary { cursor: pointer; font-weight: 700; color: var(--ink); user-select: none; }
+.score-rule-body { margin-top: 8px; line-height: 1.65; }
+.score-rule-body p { margin: 0 0 6px; }
+.score-rule-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.score-rule-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px;
+  font-size: 11.5px; font-family: var(--mono); background: var(--m-bg); color: var(--m-c); border: 1px solid var(--m-bd);
+}
 
 /* Card container */
 .card {
@@ -2218,6 +2259,7 @@ input, select, textarea { font: inherit; color: inherit; }
         quizMode: 'instant',
         quizShuffle: false,
         dedup: true,
+        scoreMode: 'weighted', // 'weighted' (官方加权估分) | 'equal' (等权折算)
       },
     };
   }
@@ -2325,6 +2367,8 @@ input, select, textarea { font: inherit; color: inherit; }
     histLimit: 80,
     // Analysis tab
     analysisTab: 'my', // 'my' | 'papers'
+    scoreMode: store.prefs.scoreMode === 'equal' ? 'equal' : 'weighted',
+    scoreBlueprint: 'auto', // 'auto' | 'gk_fs' | 'gk_ds' | 'gd' | 'sz' | 'gz'
   };
 
   /* ================= HELPERS ================= */
@@ -2671,6 +2715,343 @@ input, select, textarea { font: inherit; color: inherit; }
         osc.stop(now + i * 0.18 + 0.3);
       });
     } catch {}
+  }
+
+  /* ================= SCORING ENGINE (行测多考区加权判分与智能估分) ================= */
+  // 官方不公布固定单题分值；以下为公考主流权威参考相对权重，每套试卷按实际题量自动归一化至满分 100.0 分
+  const REGION_SCORE_WEIGHTS = {
+    '国考': { zz: 0.52, cs: 0.50, yy: 0.80, sl: 0.85, pd: 0.76, kx: 0.80, zl: 1.00 },
+    '广东': { zz: 0.85, cs: 0.75, yy: 0.95, sl: 1.15, pd: 1.15, kx: 1.20, zl: 1.30 },
+    '深圳': { zz: 0.80, cs: 0.75, yy: 0.95, sl: 1.10, pd: 1.10, kx: 1.10, zl: 1.25 },
+    '广州': { zz: 0.80, cs: 0.75, yy: 1.00, sl: 1.10, pd: 1.10, kx: 1.10, zl: 1.25 },
+  };
+
+  const SCORE_BLUEPRINTS = [
+    {
+      id: 'gk_fs',
+      label: '国考 · 副省级 (135题)',
+      region: '国考',
+      qCount: 135,
+      modCounts: { zz: 20, cs: 15, yy: 30, sl: 15, pd: 35, zl: 20 },
+      note: '2025/2026 国考副省级 6 大模块结构（含 20 题政治理论、15 题数量关系），资料分析单题权重最高（约 1.0 分/题）',
+    },
+    {
+      id: 'gk_ds',
+      label: '国考 · 地市/执法 (130题)',
+      region: '国考',
+      qCount: 130,
+      modCounts: { zz: 20, cs: 15, yy: 30, sl: 10, pd: 35, zl: 20 },
+      note: '2025/2026 国考地市级/行政执法 6 大模块结构（数量 10 题），言语+判断+资料三大核心板块合计占总分超 72%',
+    },
+    {
+      id: 'gd',
+      label: '广东省考 · 统考 (90题)',
+      region: '广东',
+      qCount: 90,
+      modCounts: { zz: 10, cs: 5, yy: 15, sl: 15, pd: 20, kx: 5, zl: 20 },
+      note: '2025/2026 广东省考 90 题统考结构（90 分钟），资料分析、科学推理、数量关系与判断推理为高权重拉分核心',
+    },
+    {
+      id: 'sz',
+      label: '深圳市考 · 统考 (100题)',
+      region: '深圳',
+      qCount: 100,
+      modCounts: { zz: 15, cs: 15, yy: 25, sl: 10, pd: 20, zl: 15 },
+      note: '2025 深圳市考 100 题统考结构，新增 15 题政治理论，资料分析与判断/数量单题分值领先',
+    },
+    {
+      id: 'gz',
+      label: '广州市考 (100题)',
+      region: '广州',
+      qCount: 100,
+      modCounts: { cs: 15, yy: 25, sl: 15, pd: 30, zl: 15 },
+      note: '广州市考经典 100 题结构，判断推理、言语理解与资料分析构成核心得分盘',
+    },
+  ];
+
+  const PAPER_POINT_CACHE = new Map();
+
+  function fmtScore(val) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+    return (Math.round(val * 10) / 10).toFixed(1);
+  }
+
+  function fmtPt(val) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+    return (Math.round(val * 100) / 100).toFixed(2);
+  }
+
+  function getScoreMode() {
+    return state.scoreMode === 'equal' ? 'equal' : 'weighted';
+  }
+
+  function setScoreMode(mode) {
+    state.scoreMode = mode === 'equal' ? 'equal' : 'weighted';
+    store.prefs.scoreMode = state.scoreMode;
+    saveStore();
+  }
+
+  function computeModPointMap(region, modCounts, qCount, mode) {
+    const mMode = mode || getScoreMode();
+    const entries = Object.entries(modCounts || {}).filter(([, c]) => c > 0);
+    const totalQ = qCount || entries.reduce((s, [, c]) => s + c, 0) || 100;
+    const out = {};
+    if (mMode === 'equal') {
+      const eq = 100 / totalQ;
+      for (const [mid] of entries) out[mid] = eq;
+      return out;
+    }
+    const wMap = REGION_SCORE_WEIGHTS[region] || REGION_SCORE_WEIGHTS['国考'];
+    let rawSum = 0;
+    for (const [mid, cnt] of entries) rawSum += cnt * (wMap[mid] || 0.8);
+    if (rawSum <= 0) rawSum = totalQ;
+    for (const [mid] of entries) out[mid] = ((wMap[mid] || 0.8) / rawSum) * 100;
+    return out;
+  }
+
+  function getPaperModPointMap(paper, mode) {
+    if (!paper) return {};
+    const mMode = mode || getScoreMode();
+    const key = `${paper.id}::${mMode}`;
+    if (PAPER_POINT_CACHE.has(key)) return PAPER_POINT_CACHE.get(key);
+    const map = computeModPointMap(paper.region, paper.modCounts, paper.qCount, mMode);
+    PAPER_POINT_CACHE.set(key, map);
+    return map;
+  }
+
+  function getQuestionPoint(q, mode) {
+    if (!q) return 1;
+    const mMode = mode || getScoreMode();
+    const paper = PAPER_MAP[q.paperId];
+    if (paper) {
+      const pMap = getPaperModPointMap(paper, mMode);
+      if (pMap[q.mod] > 0) return pMap[q.mod];
+    }
+    if (mMode === 'equal') return 1;
+    const wMap = REGION_SCORE_WEIGHTS[q.region] || REGION_SCORE_WEIGHTS['国考'];
+    return wMap[q.mod] || 0.8;
+  }
+
+  function getScoreTier(score100) {
+    if (score100 === null || score100 === undefined || !Number.isFinite(score100)) {
+      return { label: '待评估', cls: '', color: 'var(--muted)', tip: '开始做题后自动生成分段评级' };
+    }
+    if (score100 >= 75) return { label: '🏆 进面稳妥', cls: 'ok', color: 'var(--ok)', tip: '75 分以上属于高分第一梯队，具备强进面竞争力' };
+    if (score100 >= 68) return { label: '🔥 竞争强势', cls: 'ok', color: 'var(--ok)', tip: '68–74.9 分处于大多数岗位进面区间，冲刺高分近在咫尺' };
+    if (score100 >= 60) return { label: '📈 接近进面', cls: 'half', color: 'var(--half)', tip: '60–67.9 分基础已成型，主攻资料/判断提速提准即可破 70' };
+    return { label: '💪 夯实提分', cls: 'bad', color: 'var(--bad)', tip: '60 分以下建议优先稳拿资料分析与判断推理基础分' };
+  }
+
+  function computeScoreFromMarks(ids, mode) {
+    const mMode = mode || getScoreMode();
+    let earned = 0, donePossible = 0, fullPossible = 0;
+    let done = 0, ok = 0, half = 0, bad = 0;
+    const byMod = {};
+    for (const id of ids) {
+      const q = Q_MAP.get(id);
+      if (!q) continue;
+      const pt = getQuestionPoint(q, mMode);
+      fullPossible += pt;
+      if (!byMod[q.mod]) byMod[q.mod] = { total: 0, done: 0, ok: 0, earned: 0, donePossible: 0, fullPossible: 0, pt };
+      byMod[q.mod].total++;
+      byMod[q.mod].fullPossible += pt;
+      const mk = store.marks[id];
+      if (!mk) continue;
+      done++;
+      donePossible += pt;
+      byMod[q.mod].done++;
+      byMod[q.mod].donePossible += pt;
+      if (mk === 'ok') {
+        ok++;
+        earned += pt;
+        byMod[q.mod].ok++;
+        byMod[q.mod].earned += pt;
+      } else if (mk === 'half') half++;
+      else if (mk === 'bad') bad++;
+    }
+    const doneScore100 = donePossible > 0 ? (earned / donePossible) * 100 : null;
+    const fullScore100 = fullPossible > 0 ? (earned / fullPossible) * 100 : null;
+    const equalDone100 = done > 0 ? (ok / done) * 100 : null;
+    return {
+      total: ids.length,
+      done,
+      ok,
+      half,
+      bad,
+      earned,
+      donePossible,
+      fullPossible,
+      doneScore100,
+      fullScore100,
+      equalDone100,
+      byMod,
+    };
+  }
+
+  function detectFullPaper(ids, hintPaperId) {
+    if (hintPaperId && PAPER_MAP[hintPaperId]) {
+      const p = PAPER_MAP[hintPaperId];
+      if (ids.length === p.qCount) return p;
+    }
+    if (!ids || !ids.length) return null;
+    const first = Q_MAP.get(ids[0]);
+    if (!first || !first.paperId) return null;
+    const p = PAPER_MAP[first.paperId];
+    if (!p || ids.length !== p.qCount) return null;
+    for (let i = 1; i < ids.length; i++) {
+      const q = Q_MAP.get(ids[i]);
+      if (!q || q.paperId !== p.id) return null;
+    }
+    return p;
+  }
+
+  function computeQuizScore(qz, mode) {
+    const mMode = mode || getScoreMode();
+    const paper = detectFullPaper(qz.ids, qz.paperId);
+    let earned = 0, donePossible = 0, fullPossible = 0;
+    let right = 0, wrong = 0, blank = 0;
+    const byMod = {};
+    for (const id of qz.ids) {
+      const q = Q_MAP.get(id);
+      if (!q) continue;
+      const pt = getQuestionPoint(q, mMode);
+      fullPossible += pt;
+      if (!byMod[q.mod]) byMod[q.mod] = { total: 0, done: 0, ok: 0, sec: 0, earned: 0, fullPossible: 0, ptSum: 0 };
+      byMod[q.mod].total++;
+      byMod[q.mod].fullPossible += pt;
+      byMod[q.mod].ptSum += pt;
+      byMod[q.mod].sec += (qz.qSecs[id] || 0);
+      const p = qz.picked[id];
+      if (!p) {
+        blank++;
+      } else if (p === q.ans) {
+        right++;
+        earned += pt;
+        donePossible += pt;
+        byMod[q.mod].done++;
+        byMod[q.mod].ok++;
+        byMod[q.mod].earned += pt;
+      } else {
+        wrong++;
+        donePossible += pt;
+        byMod[q.mod].done++;
+      }
+    }
+    for (const b of Object.values(byMod)) b.avgPt = b.total ? b.ptSum / b.total : 0;
+    const score100 = fullPossible > 0 ? (earned / fullPossible) * 100 : 0;
+    const doneScore100 = donePossible > 0 ? (earned / donePossible) * 100 : null;
+    const equal100 = qz.ids.length ? (right / qz.ids.length) * 100 : 0;
+    return {
+      mode: mMode,
+      isFullPaper: !!paper,
+      paper,
+      earned,
+      donePossible,
+      fullPossible,
+      score100,
+      doneScore100,
+      equal100,
+      right,
+      wrong,
+      blank,
+      done: right + wrong,
+      total: qz.ids.length,
+      byMod,
+    };
+  }
+
+  function computeSessionScore(s, mode) {
+    const mMode = mode || getScoreMode();
+    if (mMode === 'weighted' && s.scoreWeighted && Number.isFinite(s.scoreWeighted.score100)) return s.scoreWeighted;
+    if (mMode === 'equal' && s.scoreEqual && Number.isFinite(s.scoreEqual.score100)) return s.scoreEqual;
+    // Fallback for historical sessions without saved score fields
+    const msObj = s.modStats || {};
+    const mods = Object.entries(msObj).filter(([, b]) => b && b.total > 0);
+    if (mods.length) {
+      let region = '国考';
+      if (s.title && s.title.includes('广东')) region = '广东';
+      else if (s.title && s.title.includes('深圳')) region = '深圳';
+      else if (s.title && s.title.includes('广州')) region = '广州';
+      const counts = {};
+      for (const [mid, b] of mods) counts[mid] = b.total;
+      const ptMap = computeModPointMap(region, counts, s.total || 0, mMode);
+      let earned = 0, full = 0;
+      for (const [mid, b] of mods) {
+        const pt = ptMap[mid] || 0;
+        earned += (b.ok || 0) * pt;
+        full += (b.total || 0) * pt;
+      }
+      const score100 = full > 0 ? (earned / full) * 100 : 0;
+      return { earned, full, score100, isFullPaper: (s.total || 0) >= 90 };
+    }
+    const sc = s.total ? ((s.right || 0) / s.total) * 100 : 0;
+    return { earned: sc, full: 100, score100: sc, isFullPaper: false };
+  }
+
+  function resolveScoreBlueprintId() {
+    if (state.scoreBlueprint && state.scoreBlueprint !== 'auto') return state.scoreBlueprint;
+    if (state.region === '广东') return 'gd';
+    if (state.region === '深圳') return 'sz';
+    if (state.region === '广州') return 'gz';
+    return 'gk_fs';
+  }
+
+  function computeProjectedBlueprintScore(bpId, uniqueQs, mode) {
+    const mMode = mode || getScoreMode();
+    const bp = SCORE_BLUEPRINTS.find(x => x.id === bpId) || SCORE_BLUEPRINTS[0];
+    const ptMap = computeModPointMap(bp.region, bp.modCounts, bp.qCount, mMode);
+    const rows = [];
+    let coveredMax = 0, coveredEarned = 0, coveredMods = 0, totalMods = 0;
+    for (const [mid, cnt] of Object.entries(bp.modCounts)) {
+      if (!cnt) continue;
+      totalMods++;
+      const pt = ptMap[mid] || 0;
+      const modMax = cnt * pt;
+      const qs = uniqueQs.filter(q => q.mod === mid);
+      const acc = computeAccuracy(qs.map(q => q.id));
+      let estEarned = null, gap = null;
+      if (acc.done > 0) {
+        coveredMods++;
+        coveredMax += modMax;
+        estEarned = modMax * (acc.ok / acc.done);
+        coveredEarned += estEarned;
+        gap = Math.max(0, modMax - estEarned);
+      }
+      rows.push({
+        mod: mid,
+        name: MOD_MAP[mid]?.name || mid,
+        short: MOD_MAP[mid]?.short || mid,
+        count: cnt,
+        pt,
+        modMax,
+        done: acc.done,
+        ok: acc.ok,
+        rate: acc.rate,
+        estEarned,
+        gap,
+      });
+    }
+    const projected100 = coveredMax > 0 ? (coveredEarned / coveredMax) * 100 : null;
+    const topRoi = rows.filter(r => r.gap !== null && r.gap > 0).sort((a, b) => b.gap - a.gap)[0] || null;
+    return { bp, rows, coveredMods, totalMods, coveredMax, coveredEarned, projected100, topRoi, mode: mMode };
+  }
+
+  function renderScoreRuleExplainerHtml(region, modCounts, qCount) {
+    const mode = getScoreMode();
+    const ptMap = computeModPointMap(region, modCounts, qCount, mode);
+    const rows = XC.modules.filter(m => (modCounts || {})[m.id] > 0).map(m => {
+      const cnt = modCounts[m.id];
+      const pt = ptMap[m.id] || 0;
+      return `<span class="score-rule-chip" data-mod="${m.id}"><b>${esc(m.short)}</b> ${cnt}题 × ${fmtPt(pt)}分 = ${fmtScore(cnt * pt)}分</span>`;
+    }).join('');
+    return `<details class="score-rule-box">
+      <summary>ℹ️ 判分规则与分值权重说明（当前：${mode === 'weighted' ? '官方加权估分 · 满分 100 分' : '等权折算 · 每题等分'}）</summary>
+      <div class="score-rule-body">
+        <p>1. <b>客观题判分标准</b>：行测全卷为单选题，答对得该题对应分值，答错、未答或标记为「半会/不会」均计 <b>0 分</b>（不倒扣分）。</p>
+        <p>2. <b>加权赋分原理</b>：国家及省市公务员局官方不公布固定单题分值，实际阅卷会依据模块区分度赋予不同权重（资料分析、数量关系、判断推理/科学推理权重较高，政治/常识权重较低）。本系统按「${esc(regionLabel(region))}」主流估分权重，自动将整卷总分归一化至精确 <b>100.0 分</b>；你也可随时一键切换为「等权折算」对比参考。</p>
+        ${rows ? `<div class="score-rule-chips">${rows}</div>` : ''}
+      </div>
+    </details>`;
   }
 
   function getQuizLiveModElapsed(qz) {
@@ -3293,11 +3674,16 @@ input, select, textarea { font: inherit; color: inherit; }
 
   function renderRangeStats() {
     const list = getFilteredQuestions();
-    const acc = computeAccuracy(list.map(q => q.id));
+    const ids = list.map(q => q.id);
+    const acc = computeAccuracy(ids);
+    const sc = computeScoreFromMarks(ids);
+    const tier = getScoreTier(sc.doneScore100);
     const el = document.getElementById('rangeStats');
+    const modeLabel = getScoreMode() === 'weighted' ? '官方加权估分' : '等权折算';
     el.innerHTML = `<span>当前命中 <b>${list.length}</b> 题${state.dedup ? '（已去重）' : '（含同题）'}</span>
       <span>已刷 <b>${acc.done}</b></span>
-      ${acc.rate !== null ? `<span>正确率 <b style="color:var(--ok)">${acc.rate}%</b></span>` : ''}`;
+      ${acc.rate !== null ? `<span>正确率 <b style="color:var(--ok)">${acc.rate}%</b></span>` : ''}
+      ${sc.doneScore100 !== null ? `<span class="score-pill ${tier.cls}" title="${modeLabel}：按已刷 ${acc.done} 题折合百分制（答对得该题权重分，错/半会/未答计0分）">估分 <b>${fmtScore(sc.doneScore100)}分</b></span>` : ''}`;
   }
 
   function renderSidebar() {
@@ -3461,7 +3847,10 @@ input, select, textarea { font: inherit; color: inherit; }
   function renderTopicsView() {
     const pane = document.getElementById('view-topics');
     const scopedQs = getFilteredQuestions({ mod: 'all', group: '', topic: '', ignoreStatus: true, search: '' });
-    const scopedAcc = computeAccuracy(scopedQs.map(q => q.id));
+    const scopedIds = scopedQs.map(q => q.id);
+    const scopedAcc = computeAccuracy(scopedIds);
+    const scopedSc = computeScoreFromMarks(scopedIds);
+    const scopedTier = getScoreTier(scopedSc.doneScore100);
     const years = XC.meta.years.filter(y => y >= state.yearStart && y <= state.yearEnd);
 
     // Precompute per-topic & per-group scoped IDs
@@ -3498,9 +3887,9 @@ input, select, textarea { font: inherit; color: inherit; }
 
       <div class="kpi-grid">
         <div class="kpi-card"><div class="k-label">当前范围行测题量</div><div class="k-val">${scopedQs.length}</div><div class="k-sub">${state.dedup ? `全库原始 ${XC.meta.totalQuestions} 题` : '已关闭同题去重'}</div></div>
-        <div class="kpi-card"><div class="k-label">二级专题 / 精准考点</div><div class="k-val">${XC.meta.groupCount} <span style="font-size:14px;color:var(--muted)">/ ${XC.meta.topicCount}</span></div><div class="k-sub">含广东科推与粤/深数字推理</div></div>
-        <div class="kpi-card"><div class="k-label">已刷进度</div><div class="k-val">${scopedAcc.done} <span style="font-size:14px;color:var(--muted)">/ ${scopedAcc.total}</span></div><div class="k-sub">${scopedAcc.total ? Math.round((scopedAcc.done / scopedAcc.total) * 100) : 0}% 完成率</div></div>
+        <div class="kpi-card"><div class="k-label">已刷进度</div><div class="k-val">${scopedAcc.done} <span style="font-size:14px;color:var(--muted)">/ ${scopedAcc.total}</span></div><div class="k-sub">${scopedAcc.total ? Math.round((scopedAcc.done / scopedAcc.total) * 100) : 0}% 完成率 · ${XC.meta.topicCount} 细分考点</div></div>
         <div class="kpi-card"><div class="k-label">当前范围正确率</div><div class="k-val" style="color:var(--ok)">${scopedAcc.rate !== null ? scopedAcc.rate + '%' : '—'}</div><div class="k-sub">会 ${scopedAcc.ok} · 半会 ${scopedAcc.half} · 不会 ${scopedAcc.bad}</div></div>
+        <div class="kpi-card"><div class="k-label">折合行测估分（${getScoreMode() === 'weighted' ? '加权' : '等权'}）</div><div class="k-val" style="color:${scopedTier.color}">${scopedSc.doneScore100 !== null ? fmtScore(scopedSc.doneScore100) + '<span style="font-size:13px;font-weight:700">分</span>' : '—'}</div><div class="k-sub">${scopedSc.done ? `${scopedTier.label} · 按已刷 ${scopedSc.done} 题折算` : '开始做题后自动判分'}</div></div>
       </div>
 
       <div class="topics-toolbar">
@@ -3753,7 +4142,11 @@ input, select, textarea { font: inherit; color: inherit; }
       <div class="wall-container" style="--cell-h:${Math.max(24, store.prefs.cellH || 28)}px">
         ${papers.map(p => {
           const pqs = qsByPaper[p.id] || [];
-          const acc = computeAccuracy(pqs.map(q => q.id));
+          const pIds = pqs.map(q => q.id);
+          const acc = computeAccuracy(pIds);
+          const pSc = acc.done ? computeScoreFromMarks(pIds) : null;
+          const isAllDone = pSc && acc.done >= p.qCount;
+          const pTier = pSc ? getScoreTier(isAllDone ? pSc.earned : pSc.doneScore100) : null;
           return `<div class="wall-row">
             <div class="wall-paper-meta">
               <div class="wall-paper-title">
@@ -3765,6 +4158,9 @@ input, select, textarea { font: inherit; color: inherit; }
                 ${acc.done ? `<span style="color:var(--ok)">${acc.done}刷 ${acc.rate}%</span>` : '<span>未刷</span>'}
                 <button type="button" class="btn xs soft" data-start-paper="${esc(p.id)}">整卷刷</button>
               </div>
+              ${pSc ? `<div class="wall-paper-score" title="${isAllDone ? '整卷已完成，按本卷100分加权判分' : `已刷 ${acc.done}/${p.qCount} 题，卷面实得 ${fmtScore(pSc.earned)} 分；若保持当前正确率整卷折合 ${fmtScore(pSc.doneScore100)} 分`}">
+                <span class="score-pill sm ${pTier.cls}">${isAllDone ? `得分 ${fmtScore(pSc.earned)}分` : `实得 ${fmtScore(pSc.earned)}分 · 折合 ${fmtScore(pSc.doneScore100)}分`}</span>
+              </div>` : ''}
             </div>
             <div class="wall-cells">
               ${pqs.map(q => {
@@ -3918,6 +4314,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
     state.quiz = {
       title,
+      paperId: (opts && opts.paper) ? opts.paper.id : '',
       ids: list,
       idx: 0,
       mode: mode || 'instant',
@@ -4046,6 +4443,7 @@ input, select, textarea { font: inherit; color: inherit; }
     const curTarget = MODULE_TARGET_SEC[q.mod] || 55;
     const pct = Math.round(((qz.idx + 1) / qz.ids.length) * 100);
     const doneCnt = Object.keys(qz.picked).length;
+    const liveScore = (!isExam && doneCnt > 0) ? computeQuizScore(qz) : null;
     const liveMods = getQuizLiveModElapsed(qz);
     const hasLimit = qz.limitSec > 0;
     const remSec = hasLimit ? (qz.limitSec - qz.sec) : 0;
@@ -4103,6 +4501,7 @@ input, select, textarea { font: inherit; color: inherit; }
           <b style="font-size:14px">${esc(qz.title)}</b>
           <span class="tag">${qz.idx + 1} / ${qz.ids.length}</span>
           <span class="tag">已答 ${doneCnt}</span>
+          ${liveScore ? `<span class="score-pill ${getScoreTier(liveScore.doneScore100).cls}" title="当前已答 ${liveScore.done} 题实时累计得分（满分 ${fmtScore(liveScore.fullPossible)} 分，已答折合百分制 ${fmtScore(liveScore.doneScore100)} 分）">得分 <b>${fmtScore(liveScore.earned)}</b>/${fmtScore(liveScore.donePossible)}分</span>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
           <div class="seg-ctrl">
@@ -4251,10 +4650,13 @@ input, select, textarea { font: inherit; color: inherit; }
     if (!done) return;
     const sid = `S-${Date.now()}`;
     qz.savedSessionId = sid;
+    const scW = computeQuizScore(qz, 'weighted');
+    const scE = computeQuizScore(qz, 'equal');
     store.sessions.unshift({
       id: sid,
       ts: new Date().toISOString(),
       title: qz.title,
+      paperId: qz.paperId || (scW.paper ? scW.paper.id : ''),
       mode: qz.mode,
       total: qz.ids.length,
       done,
@@ -4265,6 +4667,18 @@ input, select, textarea { font: inherit; color: inherit; }
       sec: qz.sec || 0,
       limitSec: qz.limitSec || 0,
       avgSec: done ? Math.round((qz.sec || 0) / done) : 0,
+      scoreWeighted: {
+        earned: Math.round(scW.earned * 10) / 10,
+        full: Math.round(scW.fullPossible * 10) / 10,
+        score100: Math.round(scW.score100 * 10) / 10,
+        isFullPaper: scW.isFullPaper,
+      },
+      scoreEqual: {
+        earned: Math.round(scE.earned * 10) / 10,
+        full: Math.round(scE.fullPossible * 10) / 10,
+        score100: Math.round(scE.score100 * 10) / 10,
+        isFullPaper: scE.isFullPaper,
+      },
       modStats,
       qIds: qz.ids.slice(0, 200),
       wrongIds: wrongIds.slice(0, 200),
@@ -4295,28 +4709,30 @@ input, select, textarea { font: inherit; color: inherit; }
 
   function renderQuizReport(pane) {
     const qz = state.quiz;
-    let right = 0, wrong = 0, blank = 0;
+    const scMode = getScoreMode();
+    const sc = computeQuizScore(qz, scMode);
+    const scAlt = computeQuizScore(qz, scMode === 'weighted' ? 'equal' : 'weighted');
+    const tier = getScoreTier(sc.score100);
     const wrongIds = [];
-    const byMod = {};
     for (const id of qz.ids) {
       const q = Q_MAP.get(id);
-      if (!byMod[q.mod]) byMod[q.mod] = { total: 0, ok: 0, done: 0, sec: 0 };
-      byMod[q.mod].total++;
-      byMod[q.mod].sec += (qz.qSecs[id] || 0);
       const p = qz.picked[id];
-      if (!p) { blank++; wrongIds.push(id); }
-      else if (p === q.ans) { right++; byMod[q.mod].ok++; byMod[q.mod].done++; }
-      else { wrong++; byMod[q.mod].done++; wrongIds.push(id); }
+      if (!p || (q && p !== q.ans)) wrongIds.push(id);
     }
+    const right = sc.right, wrong = sc.wrong, blank = sc.blank;
+    const byMod = sc.byMod;
     const rate = qz.ids.length ? Math.round((right / qz.ids.length) * 100) : 0;
     const avgSec = qz.ids.length ? Math.round(qz.sec / qz.ids.length) : 0;
     const limitDelta = qz.limitSec > 0 ? (qz.limitSec - qz.sec) : null;
     const totalModSec = Object.values(byMod).reduce((a, b) => a + b.sec, 0) || qz.sec || 1;
     const firstQ = Q_MAP.get(qz.ids[0]);
-    const refAvgSec = getRegionAvgTargetSec(firstQ ? firstQ.region : state.region);
+    const refRegion = sc.paper ? sc.paper.region : (firstQ ? firstQ.region : state.region);
+    const refAvgSec = getRegionAvgTargetSec(refRegion);
+    const modCountForRule = {};
+    for (const [mid, b] of Object.entries(byMod)) modCountForRule[mid] = b.total;
 
     pane.innerHTML = `
-      <div class="card" style="max-width:960px;margin:0 auto">
+      <div class="card" style="max-width:980px;margin:0 auto">
         <div class="section-head">
           <div>
             <h2>刷题成绩单 · ${esc(qz.title)}</h2>
@@ -4328,22 +4744,48 @@ input, select, textarea { font: inherit; color: inherit; }
             <button type="button" class="btn primary" id="repBackLobbyBtn">返回刷题大厅</button>
           </div>
         </div>
+
+        <div class="score-hero-banner">
+          <div class="score-hero-main">
+            <div class="score-hero-label">${sc.isFullPaper ? '🎯 本卷预估总分（满分 100 分）' : `🎯 本次实得分数（本组满分 ${fmtScore(sc.fullPossible)} 分）`}</div>
+            <div class="score-hero-val-row">
+              <span class="score-hero-num" style="color:${tier.color}">${fmtScore(sc.isFullPaper ? sc.score100 : sc.earned)}</span>
+              <span class="score-hero-unit">/ ${sc.isFullPaper ? '100.0' : fmtScore(sc.fullPossible)} 分</span>
+              <span class="tag ${tier.cls}" title="${esc(tier.tip)}">${tier.label}</span>
+              ${!sc.isFullPaper ? `<span class="tag soft">折合百分制 <b>${fmtScore(sc.score100)} 分</b></span>` : ''}
+            </div>
+            <div class="score-hero-sub">
+              当前判分：<b>${scMode === 'weighted' ? '官方参考加权分' : '每题等权折算'}</b>
+              ｜ 对比${scMode === 'weighted' ? '等权折算' : '官方加权估分'}：<b>${fmtScore(scAlt.score100)} 分</b>（差值 ${sc.score100 - scAlt.score100 >= 0 ? '+' : ''}${fmtScore(sc.score100 - scAlt.score100)} 分）
+              ${blank > 0 && sc.doneScore100 !== null ? ` ｜ 仅计已答 ${sc.done} 题折合 <b>${fmtScore(sc.doneScore100)} 分</b>` : ''}
+            </div>
+          </div>
+          <div class="score-hero-switch">
+            <span style="font-size:11.5px;color:var(--muted);font-weight:700">判分口径</span>
+            <div class="seg-ctrl">
+              <button type="button" class="${scMode === 'weighted' ? 'active' : ''}" data-rep-scmode="weighted">官方加权</button>
+              <button type="button" class="${scMode === 'equal' ? 'active' : ''}" data-rep-scmode="equal">等权折算</button>
+            </div>
+          </div>
+        </div>
+
         <div class="kpi-grid">
           <div class="kpi-card"><div class="k-label">总正确率</div><div class="k-val" style="color:var(--ok)">${rate}%</div><div class="k-sub">${right} / ${qz.ids.length} 题</div></div>
           <div class="kpi-card"><div class="k-label">答对 / 答错 / 未答</div><div class="k-val">${right} / <span style="color:var(--bad)">${wrong}</span> / ${blank}</div><div class="k-sub">已自动同步至错题状态</div></div>
           <div class="kpi-card"><div class="k-label">总耗时${qz.limitSec > 0 ? ' vs 限时' : ''}</div><div class="k-val" style="color:${limitDelta !== null && limitDelta < 0 ? 'var(--bad)' : 'var(--ink)'}">${fmtSec(qz.sec)}</div><div class="k-sub">${qz.limitSec > 0 ? (limitDelta >= 0 ? `✓ 在 ${Math.round(qz.limitSec / 60)} 分钟限时内完成` : `⚠️ 超出限时 ${fmtMinSec(-limitDelta)}`) : '正计时模式'}</div></div>
           <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec}s</div><div class="k-sub">参考均速：≤ ${refAvgSec}s / 题</div></div>
         </div>
-        <h3 style="margin:16px 0 8px;font-size:14.5px">⏱ 各板块耗时与正确率明细</h3>
+        <h3 style="margin:16px 0 8px;font-size:14.5px">📊 各板块得分、正确率与耗时明细</h3>
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead>
               <tr>
                 <th>板块</th>
                 <th class="num">题数</th>
+                <th class="num">参考分值</th>
+                <th class="num">得分 / 满分</th>
                 <th class="num">正确率</th>
-                <th class="num">本板块总用时</th>
-                <th class="num">时间占比</th>
+                <th class="num">本板块用时</th>
                 <th class="num">均时 / 建议</th>
                 <th>控速诊断</th>
               </tr>
@@ -4354,7 +4796,6 @@ input, select, textarea { font: inherit; color: inherit; }
                 const r = Math.round((b.ok / b.total) * 100);
                 const ms = b.done ? Math.round(b.sec / b.done) : Math.round(b.sec / b.total);
                 const tgt = MODULE_TARGET_SEC[m.id] || 55;
-                const share = Math.round((b.sec / totalModSec) * 100);
                 const badge = ms <= tgt
                   ? '<span class="tag ok">⚡ 达标</span>'
                   : (ms <= Math.round(tgt * 1.2)
@@ -4363,9 +4804,10 @@ input, select, textarea { font: inherit; color: inherit; }
                 return `<tr data-mod="${m.id}">
                   <td><span class="tag mod">${esc(m.short)}</span></td>
                   <td class="num">${b.ok}/${b.total}</td>
+                  <td class="num" style="color:var(--muted)">${fmtPt(b.avgPt)}分/题</td>
+                  <td class="num"><b style="color:${r >= 80 ? 'var(--ok)' : r >= 60 ? 'var(--half)' : 'var(--bad)'}">${fmtScore(b.earned)}</b> / ${fmtScore(b.fullPossible)}</td>
                   <td class="num" style="font-weight:750;color:${r >= 80 ? 'var(--ok)' : r >= 60 ? 'var(--half)' : 'var(--bad)'}">${r}%</td>
                   <td class="num"><b>${fmtSec(b.sec)}</b></td>
-                  <td class="num">${share}%</td>
                   <td class="num">${ms}s / <span style="color:var(--muted)">${tgt}s</span></td>
                   <td>${badge}</td>
                 </tr>`;
@@ -4373,18 +4815,25 @@ input, select, textarea { font: inherit; color: inherit; }
             </tbody>
           </table>
         </div>
+        ${renderScoreRuleExplainerHtml(refRegion, sc.paper ? sc.paper.modCounts : modCountForRule, sc.paper ? sc.paper.qCount : qz.ids.length)}
         <h3 style="margin:16px 0 8px;font-size:14.5px">逐题核对（点击打开抽屉看解析与记 AI 笔记）</h3>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${qz.ids.map((id, i) => {
             const q = Q_MAP.get(id);
             const p = qz.picked[id];
             const s = qz.qSecs[id] || 0;
+            const pt = getQuestionPoint(q, scMode);
             const cls = !p ? 'btn xs' : (p === q.ans ? 'btn xs ok' : 'btn xs bad');
-            return `<button type="button" class="${cls}" data-rep-open="${esc(id)}" title="耗时 ${s} 秒">#${i + 1} ${p || '空'}/${q.ans}${s ? ` (${s}s)` : ''}</button>`;
+            return `<button type="button" class="${cls}" data-rep-open="${esc(id)}" title="分值 ${fmtPt(pt)} 分 · 耗时 ${s} 秒">#${i + 1} ${p || '空'}/${q.ans}${s ? ` (${s}s)` : ''}</button>`;
           }).join('')}
         </div>
       </div>`;
 
+    pane.querySelectorAll('[data-rep-scmode]').forEach(b => b.addEventListener('click', () => {
+      setScoreMode(b.getAttribute('data-rep-scmode'));
+      renderRangeStats();
+      renderQuizReport(pane);
+    }));
     pane.querySelector('#repRetryWrongBtn')?.addEventListener('click', () => {
       startQuizSession(`错题重刷：${qz.title}`, wrongIds, 'instant', false);
     });
@@ -4516,10 +4965,13 @@ input, select, textarea { font: inherit; color: inherit; }
           <div class="paper-grid-mini">
             ${XC.papers.filter(p => state.region === 'all' || p.region === state.region).map(p => {
               const pqs = XC.questions.filter(q => q.paperId === p.id);
-              const acc = computeAccuracy(pqs.map(q => q.id));
+              const pIds = pqs.map(q => q.id);
+              const acc = computeAccuracy(pIds);
+              const pSc = acc.done ? computeScoreFromMarks(pIds) : null;
+              const isAll = pSc && acc.done >= p.qCount;
               return `<button type="button" class="paper-mini-btn" data-lb-paper="${esc(p.id)}">
                 <b>[${esc(p.region)}] ${p.year} ${esc(p.ptype)}</b>
-                <small>${p.qCount} 题 · ⏱${getPaperTimeLimitMin(p)}分 · ${acc.done ? `已刷${acc.done} (${acc.rate}%)` : '未刷'}</small>
+                <small>${p.qCount} 题 · ⏱${getPaperTimeLimitMin(p)}分 · ${acc.done ? `${isAll ? `估分 ${fmtScore(pSc.earned)}分` : `已刷${acc.done} · 折${fmtScore(pSc.doneScore100)}分`}` : '未刷'}</small>
               </button>`;
             }).join('')}
           </div>
@@ -4600,6 +5052,7 @@ input, select, textarea { font: inherit; color: inherit; }
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px">
           <span class="tag mod">${esc(MOD_MAP[q.mod]?.name)}</span>
           <span class="tag">${esc(q.region)} · ${q.year} ${esc(q.ptype)} · 第 ${q.qnum} 题</span>
+          <span class="tag" style="font-family:var(--mono)" title="本卷按${getScoreMode() === 'weighted' ? '官方加权' : '等权'}归一化至100分的单题参考分值">约 ${fmtPt(getQuestionPoint(q))} 分</span>
           ${q.rawTopics.map(t => `<span class="tag">${esc(t)}</span>`).join('')}
           ${q.alsoIn && q.alsoIn.length ? `<span class="tag dup" title="同题还出现于：${esc(q.alsoIn.join('、'))}">同考：${esc(q.alsoIn.slice(0, 2).join(' / '))}${q.alsoIn.length > 2 ? '…' : ''}</span>` : ''}
         </div>
@@ -5662,10 +6115,13 @@ input, select, textarea { font: inherit; color: inherit; }
           const limBadge = s.limitSec > 0
             ? `<span class="tag ${s.sec <= s.limitSec ? 'ok' : 'bad'}">限时 ${Math.round(s.limitSec / 60)}分</span>`
             : '';
+          const sSc = computeSessionScore(s);
+          const sTier = getScoreTier(sSc.score100);
           return `<div class="session-card">
             <div class="session-meta">
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
                 <b style="font-size:14.5px">${esc(s.title)}</b>
+                <span class="score-pill ${sTier.cls}" title="当前口径：${getScoreMode() === 'weighted' ? '官方加权估分' : '等权折算'}">${sSc.isFullPaper ? `估分 ${fmtScore(sSc.score100)}分` : `${fmtScore(sSc.earned)}/${fmtScore(sSc.full)}分（折${fmtScore(sSc.score100)}分）`}</span>
                 <span class="tag">${modeLabel}</span>
                 ${limBadge}
                 <span style="font-size:12px;color:var(--muted);font-family:var(--mono)">${localDateStr(s.ts)} ${localTimeStr(s.ts)}</span>
@@ -5917,24 +6373,95 @@ input, select, textarea { font: inherit; color: inherit; }
       return { t, acc };
     }).filter(x => x.acc.done > 0).sort((a, b) => a.acc.rate - b.acc.rate || b.acc.bad - a.acc.bad).slice(0, 15);
 
+    const scMode = getScoreMode();
+    const bpId = resolveScoreBlueprintId();
+    const proj = computeProjectedBlueprintScore(bpId, uniqueQs, scMode);
+    const projTier = getScoreTier(proj.projected100);
+    const qsByPaperAn = {};
+    for (const q of XC.questions) {
+      if (!qsByPaperAn[q.paperId]) qsByPaperAn[q.paperId] = [];
+      qsByPaperAn[q.paperId].push(q.id);
+    }
+
     pane.innerHTML = `
       <div class="section-head">
         <div>
-          <h2>年度命题演变 & 个人刷题诊断</h2>
-          <div class="section-sub">掌握国考 19 年模块题量结构，追踪六大模块正确率与高频薄弱考点</div>
+          <h2>年度命题演变 & 个人刷题估分诊断</h2>
+          <div class="section-sub">基于国考/广东/深圳/广州行测官方权重模型实时估分，追踪七大模块得分率与高频薄弱考点</div>
         </div>
         <div class="seg-ctrl">
-          <button type="button" class="${state.analysisTab === 'my' ? 'active' : ''}" data-atab="my">我的刷题统计</button>
-          <button type="button" class="${state.analysisTab === 'papers' ? 'active' : ''}" data-atab="papers">2008–2026 试卷结构表</button>
+          <button type="button" class="${state.analysisTab === 'my' ? 'active' : ''}" data-atab="my">我的刷题与估分</button>
+          <button type="button" class="${state.analysisTab === 'papers' ? 'active' : ''}" data-atab="papers">2008–2026 试卷与估分表</button>
         </div>
       </div>
       ${state.analysisTab === 'my' ? `
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="k-label">累计已刷独立真题</div><div class="k-val">${totalAcc.done}</div><div class="k-sub">共 ${uniqueQs.length} 道独立国考行测</div></div>
+          <div class="kpi-card">
+            <div class="k-label">🎯 模拟行测预估总分（${esc(proj.bp.label.split(' ')[0])}）</div>
+            <div class="k-val" style="color:${projTier.color}">${proj.projected100 !== null ? fmtScore(proj.projected100) + '<span style="font-size:14px;font-weight:700"> 分</span>' : '—'}</div>
+            <div class="k-sub">${proj.projected100 !== null ? `${projTier.label} · 已覆盖 ${proj.coveredMods}/${proj.totalMods} 板块` : '开始刷题后自动按模块权重推算'}</div>
+          </div>
+          <div class="kpi-card"><div class="k-label">累计已刷独立真题</div><div class="k-val">${totalAcc.done}</div><div class="k-sub">共 ${uniqueQs.length} 道独立行测真题</div></div>
           <div class="kpi-card"><div class="k-label">全局正确率</div><div class="k-val" style="color:var(--ok)">${totalAcc.rate !== null ? totalAcc.rate + '%' : '—'}</div><div class="k-sub">会 ${totalAcc.ok} · 半会 ${totalAcc.half} · 不会 ${totalAcc.bad}</div></div>
-          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec !== null ? avgSec + 's' : '—'}</div><div class="k-sub">${esc(regionLabel(state.region))}参考 ≤ ${regionTargetSec}s / 题</div></div>
-          <div class="kpi-card"><div class="k-label">已记录 AI 笔记 / 申论草稿</div><div class="k-val">${Object.values(store.notes).filter(v => v && v.trim()).length} <span style="font-size:14px;color:var(--muted)">/ ${Object.values(store.slDrafts).filter(v => v && v.trim()).length}</span></div><div class="k-sub">随时可导出至 Obsidian</div></div>
+          <div class="kpi-card"><div class="k-label">平均单题耗时</div><div class="k-val">${avgSec !== null ? avgSec + 's' : '—'}</div><div class="k-sub">${esc(regionLabel(state.region))}参考 ≤ ${regionTargetSec}s / 题 · 笔记 ${Object.values(store.notes).filter(v => v && v.trim()).length} 条</div></div>
         </div>
+
+        <div class="card" style="margin-bottom:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+            <div>
+              <h3 style="margin:0;font-size:15.5px">🎯 行测模考估分模拟器 & 判分权重明细</h3>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(proj.bp.note)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="seg-ctrl">
+                ${SCORE_BLUEPRINTS.map(bp => `<button type="button" class="${bp.id === bpId ? 'active' : ''}" data-an-bp="${bp.id}">${esc(bp.label.replace(/ · | \(.*?\)/g, ' ').trim())}</button>`).join('')}
+              </div>
+              <div class="seg-ctrl">
+                <button type="button" class="${scMode === 'weighted' ? 'active' : ''}" data-an-scmode="weighted">官方加权</button>
+                <button type="button" class="${scMode === 'equal' ? 'active' : ''}" data-an-scmode="equal">等权折算</button>
+              </div>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>板块</th>
+                  <th class="num">标准题量</th>
+                  <th class="num">单题参考分值</th>
+                  <th class="num">板块满分</th>
+                  <th class="num">你的已刷 / 正确率</th>
+                  <th class="num">预估得分</th>
+                  <th class="num">可提分空间</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${proj.rows.map(r => `<tr data-mod="${r.mod}">
+                  <td><span class="tag mod">${esc(r.name)}</span></td>
+                  <td class="num">${r.count} 题</td>
+                  <td class="num" style="color:var(--muted)">${fmtPt(r.pt)} 分</td>
+                  <td class="num"><b>${fmtScore(r.modMax)}</b> 分</td>
+                  <td class="num">${r.done ? `${r.done} 题 · <b style="color:${r.rate >= 80 ? 'var(--ok)' : r.rate >= 60 ? 'var(--half)' : 'var(--bad)'}">${r.rate}%</b>` : '<span style="color:var(--muted)">未刷</span>'}</td>
+                  <td class="num">${r.estEarned !== null ? `<b style="color:${r.rate >= 80 ? 'var(--ok)' : r.rate >= 60 ? 'var(--half)' : 'var(--bad)'}">${fmtScore(r.estEarned)}</b> 分` : '—'}</td>
+                  <td class="num">${r.gap !== null ? `<span style="color:${r.gap >= 5 ? 'var(--bad)' : 'var(--muted)'}">+${fmtScore(r.gap)} 分</span>` : '—'}</td>
+                </tr>`).join('')}
+              </tbody>
+              <tfoot>
+                <tr style="background:var(--soft);font-weight:750">
+                  <td>合计（${esc(proj.bp.label)}）</td>
+                  <td class="num">${proj.bp.qCount} 题</td>
+                  <td class="num" style="color:var(--muted)">${scMode === 'weighted' ? '加权归一化' : `${fmtPt(100 / proj.bp.qCount)}分`}</td>
+                  <td class="num">100.0 分</td>
+                  <td class="num">覆盖 ${proj.coveredMods}/${proj.totalMods} 板块</td>
+                  <td class="num" style="color:${projTier.color}">${proj.projected100 !== null ? `${fmtScore(proj.projected100)} 分` : '—'}</td>
+                  <td class="num">${proj.topRoi ? `优先补「${esc(proj.topRoi.short)}」(+${fmtScore(proj.topRoi.gap)})` : '—'}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ${renderScoreRuleExplainerHtml(proj.bp.region, proj.bp.modCounts, proj.bp.qCount)}
+        </div>
+
         <div class="analysis-grid">
           <div class="card">
             <h3 style="margin:0 0 12px;font-size:15px">七大模块掌握度 & 平均耗时</h3>
@@ -5969,18 +6496,26 @@ input, select, textarea { font: inherit; color: inherit; }
             <thead><tr>
               <th>考区</th><th>年份</th><th>卷型</th><th class="num">总题量</th><th class="num">官方时限</th>
               ${XC.modules.map(m => `<th class="num">${esc(m.short)}</th>`).join('')}
+              <th class="num">当前估分</th>
               <th>操作</th>
             </tr></thead>
             <tbody>
-              ${XC.papers.filter(p => state.region === 'all' || p.region === state.region).map(p => `<tr>
-                <td><span class="tag">${esc(p.region)}</span></td>
-                <td><b>${p.year}</b></td>
-                <td>${esc(p.ptype)}</td>
-                <td class="num"><b>${p.qCount}</b></td>
-                <td class="num">${getPaperTimeLimitMin(p)}分</td>
-                ${XC.modules.map(m => `<td class="num">${p.modCounts[m.id] || '—'}</td>`).join('')}
-                <td><button type="button" class="btn xs soft" data-an-paper="${esc(p.id)}">整卷刷</button></td>
-              </tr>`).join('')}
+              ${XC.papers.filter(p => state.region === 'all' || p.region === state.region).map(p => {
+                const pIds = qsByPaperAn[p.id] || [];
+                const pSc = computeScoreFromMarks(pIds, scMode);
+                const isAll = pSc.done >= p.qCount;
+                const pTier = pSc.done ? getScoreTier(isAll ? pSc.earned : pSc.doneScore100) : null;
+                return `<tr>
+                  <td><span class="tag">${esc(p.region)}</span></td>
+                  <td><b>${p.year}</b></td>
+                  <td>${esc(p.ptype)}</td>
+                  <td class="num"><b>${p.qCount}</b></td>
+                  <td class="num">${getPaperTimeLimitMin(p)}分</td>
+                  ${XC.modules.map(m => `<td class="num">${p.modCounts[m.id] || '—'}</td>`).join('')}
+                  <td class="num">${pSc.done ? `<span class="score-pill sm ${pTier.cls}" title="已刷 ${pSc.done}/${p.qCount} 题，答对 ${pSc.ok} 题">${isAll ? `${fmtScore(pSc.earned)}分` : `${fmtScore(pSc.earned)}分(折${fmtScore(pSc.doneScore100)})`}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+                  <td><button type="button" class="btn xs soft" data-an-paper="${esc(p.id)}">整卷刷</button></td>
+                </tr>`;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -5988,6 +6523,12 @@ input, select, textarea { font: inherit; color: inherit; }
 
     pane.querySelectorAll('[data-atab]').forEach(b => b.addEventListener('click', () => {
       state.analysisTab = b.getAttribute('data-atab'); renderAnalysisView();
+    }));
+    pane.querySelectorAll('[data-an-bp]').forEach(b => b.addEventListener('click', () => {
+      state.scoreBlueprint = b.getAttribute('data-an-bp'); renderAnalysisView();
+    }));
+    pane.querySelectorAll('[data-an-scmode]').forEach(b => b.addEventListener('click', () => {
+      setScoreMode(b.getAttribute('data-an-scmode')); renderRangeStats(); renderAnalysisView();
     }));
     pane.querySelectorAll('[data-an-drill]').forEach(b => b.addEventListener('click', () => {
       startTopicDrill(b.getAttribute('data-an-drill'), false);
