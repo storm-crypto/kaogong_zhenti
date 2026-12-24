@@ -160,10 +160,24 @@
     }
   }
 
+  function cleanCopyMd(md) {
+    return String(md || '')
+      .replace(/<(ins|u)>((?:&nbsp;|\s|_)+)<\/\1>/gi, '____')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>');
+  }
+
   function plainSnippet(md, maxLen = 130) {
     const s = String(md || '')
       .replace(/!\[[^\]]*\]\([^)]+\)/g, '[配图]')
+      .replace(/<(ins|u)>((?:&nbsp;|\s|_)+)<\/\1>/gi, '\uE000BLANK\uE001')
+      .replace(/<\/?(?:ins|u|sup|sub|mark|br\s*\/?)>/gi, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
       .replace(/[#>*`_|]/g, ' ')
+      .replace(/\uE000BLANK\uE001/g, '____')
       .replace(/\s+/g, ' ')
       .trim();
     return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
@@ -704,14 +718,14 @@
 
   function buildWrongCardTemplate(q, picked) {
     const modName = MOD_MAP[q.mod]?.name || q.mod;
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
-    return `/wrong 公考行测\n考区：${regionLabel(q.region)}\n来源：${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题\n模块：${modName}\n考点：${q.rawTopics.join('、')}\n标准答案：${q.ans}${picked ? `\n我的作答：${picked}` : ''}\n\n题干：\n${q.stemMd}\n\n选项：\n${optsTxt}`;
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
+    return `/wrong 公考行测\n考区：${regionLabel(q.region)}\n来源：${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题\n模块：${modName}\n考点：${q.rawTopics.join('、')}\n标准答案：${q.ans}${picked ? `\n我的作答：${picked}` : ''}\n\n题干：\n${cleanCopyMd(q.stemMd)}\n\n选项：\n${optsTxt}`;
   }
 
   function buildPlainQuestionCopy(q) {
-    const mat = q.matId && MAT_MAP[q.matId] ? `【给定材料】\n${MAT_MAP[q.matId].md}\n\n` : '';
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
-    return `【${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题】\n${mat}${q.stemMd}\n\n${optsTxt}`;
+    const mat = q.matId && MAT_MAP[q.matId] ? `【给定材料】\n${cleanCopyMd(MAT_MAP[q.matId].md)}\n\n` : '';
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
+    return `【${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题】\n${mat}${cleanCopyMd(q.stemMd)}\n\n${optsTxt}`;
   }
 
   // SOP §4.7: A4 / iPad PDF Print Worksheet Generator
@@ -768,6 +782,8 @@
         .md-body img{max-width:85%;height:auto;display:block;margin:6px 0}
         .md-body table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}
         .md-body th,.md-body td{border:1px solid #94a3b8;padding:4px 6px}
+        .md-body ins,.md-body u{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+        .md-body ins.md-blank{text-decoration:none;border-bottom:1.5px solid currentColor;margin:0 2px;padding:0 1px}
         @media print{.p-bar{display:none!important} body{padding:0;font-size:11pt}}
       </style></head><body>
       <div class="p-bar">
@@ -861,15 +877,15 @@
   /* ================= AI PROMPT & NOTE WIDGET ================= */
   function buildXingceAiPrompt(q, picked) {
     const modName = MOD_MAP[q.mod]?.name || q.mod;
-    const mat = q.matId && MAT_MAP[q.matId] ? MAT_MAP[q.matId].md : '';
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
+    const mat = q.matId && MAT_MAP[q.matId] ? cleanCopyMd(MAT_MAP[q.matId].md) : '';
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
     return [
       `请用公考名师（如花生十三/高照/龙飞）的实战速解思维，帮我深度解析这道国考行测真题：`,
       ``,
       `【题目信息】${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题 ｜ 模块：${modName} ｜ 官方考点：${q.rawTopics.join('、')}`,
       picked ? `【我的作答】${picked}（标准答案：${q.ans}）` : `【标准答案】${q.ans}`,
       mat ? `\n【给定材料】\n${mat}` : '',
-      `\n【题干】\n${q.stemMd}`,
+      `\n【题干】\n${cleanCopyMd(q.stemMd)}`,
       `\n【选项】\n${optsTxt}`,
       `\n请按以下结构输出（简洁干脆、适合做考前复盘笔记，数学公式用标准 LaTeX）：`,
       `1. **3秒识别特征**：看到什么关键词/图形特征立刻锁定该考点；`,
@@ -4126,6 +4142,13 @@
     document.getElementById('mobileBackdrop').addEventListener('click', () => {
       document.getElementById('sidebar').classList.remove('mobile-open');
       document.getElementById('mobileBackdrop').hidden = true;
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 980) {
+        document.getElementById('sidebar')?.classList.remove('mobile-open');
+        const bd = document.getElementById('mobileBackdrop');
+        if (bd) bd.hidden = true;
+      }
     });
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';

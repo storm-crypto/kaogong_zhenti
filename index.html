@@ -254,8 +254,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .range-right b { color: var(--ink); }
 
 /* Shell */
-.shell { display: grid; grid-template-columns: 274px 1fr; min-height: calc(100vh - 96px); }
-.shell.collapsed { grid-template-columns: 0 1fr; }
+.shell { display: grid; grid-template-columns: 274px minmax(0, 1fr); min-height: calc(100vh - 96px); }
+.shell.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
 .shell.collapsed .sidebar { width: 0; padding: 0; border-right: 0; overflow: hidden; }
 
 .sidebar {
@@ -559,7 +559,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .q-card-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
 
 /* ================= QUIZ MODE ================= */
-.quiz-lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.quiz-lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px; }
 .lobby-box { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .lobby-box h3 { margin: 0 0 4px; font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
 .lobby-box p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
@@ -617,7 +617,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .mod-timer-pill.over-pace { outline: 1.5px solid var(--bad); }
 
 /* ================= TIME HUB VIEW (时间板块) ================= */
-.time-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.time-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 14px; margin-bottom: 14px; }
 .time-std-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 4px; }
 @media (max-width: 1020px) { .time-std-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .time-std-grid { grid-template-columns: 1fr; } }
@@ -724,16 +724,16 @@ input, select, textarea { font: inherit; color: inherit; }
 .quiz-progress-bar { height: 5px; background: var(--soft-2); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
 .quiz-progress-bar > span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 
-.quiz-stage { display: grid; grid-template-columns: 1fr 250px; gap: 14px; align-items: start; }
-.quiz-stage.has-material { grid-template-columns: minmax(340px, 1fr) minmax(380px, 1fr); }
-.quiz-stage.no-sheet { grid-template-columns: 1fr; max-width: 920px; margin: 0 auto; }
+.quiz-stage { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
+.quiz-stage.has-material { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.quiz-stage.no-sheet { grid-template-columns: minmax(0, 1fr); max-width: 920px; margin: 0 auto; }
 .quiz-material-pane {
-  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto;
+  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto; min-width: 0;
   background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--m-c, var(--accent));
   border-radius: 14px; padding: 15px 17px;
 }
 .quiz-sheet-pane {
-  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto;
+  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto; min-width: 0;
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 13px;
 }
 .sheet-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 8px; }
@@ -749,7 +749,7 @@ input, select, textarea { font: inherit; color: inherit; }
 /* Question interactive rendering */
 .q-stage-card {
   background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--m-c);
-  border-radius: 14px; padding: 18px 20px;
+  border-radius: 14px; padding: 18px 20px; min-width: 0;
 }
 .q-meta-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .q-stem { font-size: 15px; line-height: 1.75; color: var(--ink); margin-bottom: 14px; }
@@ -787,9 +787,9 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 
 /* ================= SHENLUN VIEW ================= */
-.sl-layout { display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: start; }
+.sl-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
 .sl-sidebar {
-  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto;
+  position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto; min-width: 0;
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 11px;
 }
 .sl-paper-item {
@@ -798,9 +798,9 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .sl-paper-item:hover { background: var(--soft); }
 .sl-paper-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 750; }
-.sl-workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.sl-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .sl-materials-pane, .sl-questions-pane {
-  background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0;
 }
 .sl-materials-pane { position: sticky; top: 108px; max-height: calc(100vh - 126px); overflow-y: auto; }
 .sl-mat-nav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
@@ -1001,7 +1001,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .traj-dots { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 
 /* ================= ANALYSIS VIEW ================= */
-.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px; }
 .bar-row { display: grid; grid-template-columns: 100px 1fr 90px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 12.5px; }
 .bar-track { height: 10px; border-radius: 99px; background: var(--soft-2); overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 99px; background: var(--m-c, var(--accent)); }
@@ -1073,6 +1073,8 @@ input, select, textarea { font: inherit; color: inherit; }
 .md-body code { font-family: var(--mono); background: var(--soft); padding: 1px 4px; border-radius: 4px; font-size: 0.92em; }
 .md-body pre code { background: none; padding: 0; }
 .md-body blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 7px 7px 0; }
+.md-body ins, .md-body u { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.md-body ins.md-blank { text-decoration: none; border-bottom: 1.5px solid currentColor; margin: 0 2px; padding: 0 1px; }
 .md-callout { margin: 8px 0; padding: 9px 12px; border-radius: 8px; border-left: 3px solid var(--accent); background: var(--accent-bg); }
 .md-callout-title { font-weight: 750; font-size: 12.5px; margin-bottom: 4px; }
 .md-math-block { overflow-x: auto; padding: 4px 0; text-align: center; }
@@ -1131,13 +1133,34 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 45; }
 
+@media (max-width: 1220px) {
+  .brand-text small { display: none; }
+}
+
+@media (max-width: 1120px) {
+  .shell:not(.collapsed) .quiz-stage.has-material,
+  .shell:not(.collapsed) .sl-workspace { grid-template-columns: minmax(0, 1fr); }
+  .shell:not(.collapsed) .quiz-material-pane,
+  .shell:not(.collapsed) .sl-materials-pane { position: static; max-height: none; }
+}
+
 @media (max-width: 980px) {
-  .shell { grid-template-columns: 1fr; }
-  .sidebar { position: fixed; top: 54px; left: 0; width: 280px; z-index: 50; transform: translateX(-105%); transition: transform .2s; }
-  .sidebar.mobile-open { transform: translateX(0); }
-  .quiz-stage, .quiz-stage.has-material, .sl-layout, .sl-workspace { grid-template-columns: 1fr; }
+  .shell, .shell.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .sidebar, .shell.collapsed .sidebar {
+    position: fixed; top: 54px; left: 0; width: 280px; height: calc(100vh - 54px);
+    padding: 12px; border-right: 1px solid var(--line);
+    z-index: 50; transform: translateX(-105%); transition: transform .2s;
+    overflow: hidden;
+  }
+  .sidebar.mobile-open, .shell.collapsed .sidebar.mobile-open { transform: translateX(0); }
+  .main { padding: 12px 12px 48px; }
+  .range-bar { position: static; padding: 7px 10px; gap: 6px; }
+  .quiz-stage, .quiz-stage.has-material, .sl-layout, .sl-workspace { grid-template-columns: minmax(0, 1fr); }
   .quiz-material-pane, .quiz-sheet-pane, .sl-sidebar, .sl-materials-pane { position: static; max-height: none; }
-  .wall-row { grid-template-columns: 1fr; }
+  .note-split { grid-template-columns: minmax(0, 1fr); }
+  .note-split-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+  .note-split-pane:last-child { border-bottom: 0; }
+  .wall-row { grid-template-columns: minmax(0, 1fr); }
   .hide-sm { display: none; }
 }
 </style>
@@ -1842,6 +1865,9 @@ input, select, textarea { font: inherit; color: inherit; }
     function inlineFmt(str) {
       let s = escHtml(str);
 
+      // Restore non-breaking space entity (XSS-safe) before matching fill-in-the-blank tags
+      s = s.replace(/&amp;nbsp;/gi, '&nbsp;');
+
       // Escaped markdown punctuation (\* \_ \~ \` \# \[ \])
       const escChars = [];
       s = s.replace(/\\([\\*_~`#[\]()+\-.!>|])/g, (_, ch) => {
@@ -1849,6 +1875,25 @@ input, select, textarea { font: inherit; color: inherit; }
         escChars.push(ch);
         return `\uE002E${k}\uE003`;
       });
+
+      // Fill-in-the-blank underlines: <ins>&nbsp;...</ins> or <ins>_____</ins>
+      const blanks = [];
+      s = s.replace(/&lt;(ins|u)&gt;((?:&nbsp;|\s|_)+)&lt;\/\1&gt;/gi, (_, _tag, inner) => {
+        const normalized = inner.replace(/_/g, '&nbsp;');
+        const k = blanks.length;
+        blanks.push(`<ins class="md-blank">${normalized}</ins>`);
+        return `\uE002B${k}\uE003`;
+      });
+
+      // Safe inline HTML allowlist (<br>, <ins>, <u>, <sup>, <sub>, <mark>)
+      s = s.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+      s = s.replace(/&lt;(ins|u|sup|sub|mark)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag, inner) => {
+        const t = tag.toLowerCase();
+        return `<${t}>${inner}</${t}>`;
+      });
+
+      // Restore pre-escaped &lt; / &gt; entities (after tag restoration so literal &lt;ins&gt; stays escaped)
+      s = s.replace(/&amp;(lt|gt);/gi, '&$1;');
 
       // Images ![alt](src)
       s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, rawSrc) => {
@@ -1877,7 +1922,8 @@ input, select, textarea { font: inherit; color: inherit; }
       // Strikethrough ~~...~~
       s = s.replace(/~~([^\n]+?)~~/g, '<del>$1</del>');
 
-      // Restore escaped punctuation
+      // Restore blank underlines & escaped punctuation
+      s = s.replace(/\uE002B(\d+)\uE003/g, (_, k) => blanks[Number(k)]);
       s = s.replace(/\uE002E(\d+)\uE003/g, (_, k) => escChars[Number(k)]);
       return restoreTokens(s);
     }
@@ -2301,10 +2347,24 @@ input, select, textarea { font: inherit; color: inherit; }
     }
   }
 
+  function cleanCopyMd(md) {
+    return String(md || '')
+      .replace(/<(ins|u)>((?:&nbsp;|\s|_)+)<\/\1>/gi, '____')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>');
+  }
+
   function plainSnippet(md, maxLen = 130) {
     const s = String(md || '')
       .replace(/!\[[^\]]*\]\([^)]+\)/g, '[配图]')
+      .replace(/<(ins|u)>((?:&nbsp;|\s|_)+)<\/\1>/gi, '\uE000BLANK\uE001')
+      .replace(/<\/?(?:ins|u|sup|sub|mark|br\s*\/?)>/gi, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
       .replace(/[#>*`_|]/g, ' ')
+      .replace(/\uE000BLANK\uE001/g, '____')
       .replace(/\s+/g, ' ')
       .trim();
     return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
@@ -2845,14 +2905,14 @@ input, select, textarea { font: inherit; color: inherit; }
 
   function buildWrongCardTemplate(q, picked) {
     const modName = MOD_MAP[q.mod]?.name || q.mod;
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
-    return `/wrong 公考行测\n考区：${regionLabel(q.region)}\n来源：${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题\n模块：${modName}\n考点：${q.rawTopics.join('、')}\n标准答案：${q.ans}${picked ? `\n我的作答：${picked}` : ''}\n\n题干：\n${q.stemMd}\n\n选项：\n${optsTxt}`;
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
+    return `/wrong 公考行测\n考区：${regionLabel(q.region)}\n来源：${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题\n模块：${modName}\n考点：${q.rawTopics.join('、')}\n标准答案：${q.ans}${picked ? `\n我的作答：${picked}` : ''}\n\n题干：\n${cleanCopyMd(q.stemMd)}\n\n选项：\n${optsTxt}`;
   }
 
   function buildPlainQuestionCopy(q) {
-    const mat = q.matId && MAT_MAP[q.matId] ? `【给定材料】\n${MAT_MAP[q.matId].md}\n\n` : '';
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
-    return `【${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题】\n${mat}${q.stemMd}\n\n${optsTxt}`;
+    const mat = q.matId && MAT_MAP[q.matId] ? `【给定材料】\n${cleanCopyMd(MAT_MAP[q.matId].md)}\n\n` : '';
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
+    return `【${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题】\n${mat}${cleanCopyMd(q.stemMd)}\n\n${optsTxt}`;
   }
 
   // SOP §4.7: A4 / iPad PDF Print Worksheet Generator
@@ -2909,6 +2969,8 @@ input, select, textarea { font: inherit; color: inherit; }
         .md-body img{max-width:85%;height:auto;display:block;margin:6px 0}
         .md-body table{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}
         .md-body th,.md-body td{border:1px solid #94a3b8;padding:4px 6px}
+        .md-body ins,.md-body u{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+        .md-body ins.md-blank{text-decoration:none;border-bottom:1.5px solid currentColor;margin:0 2px;padding:0 1px}
         @media print{.p-bar{display:none!important} body{padding:0;font-size:11pt}}
       </style></head><body>
       <div class="p-bar">
@@ -3002,15 +3064,15 @@ input, select, textarea { font: inherit; color: inherit; }
   /* ================= AI PROMPT & NOTE WIDGET ================= */
   function buildXingceAiPrompt(q, picked) {
     const modName = MOD_MAP[q.mod]?.name || q.mod;
-    const mat = q.matId && MAT_MAP[q.matId] ? MAT_MAP[q.matId].md : '';
-    const optsTxt = q.options.map(o => `${o.k}. ${o.md}`).join('\n');
+    const mat = q.matId && MAT_MAP[q.matId] ? cleanCopyMd(MAT_MAP[q.matId].md) : '';
+    const optsTxt = q.options.map(o => `${o.k}. ${cleanCopyMd(o.md)}`).join('\n');
     return [
       `请用公考名师（如花生十三/高照/龙飞）的实战速解思维，帮我深度解析这道国考行测真题：`,
       ``,
       `【题目信息】${q.year}年${regionLabel(q.region)}《行测》（${q.ptype}）第${q.qnum}题 ｜ 模块：${modName} ｜ 官方考点：${q.rawTopics.join('、')}`,
       picked ? `【我的作答】${picked}（标准答案：${q.ans}）` : `【标准答案】${q.ans}`,
       mat ? `\n【给定材料】\n${mat}` : '',
-      `\n【题干】\n${q.stemMd}`,
+      `\n【题干】\n${cleanCopyMd(q.stemMd)}`,
       `\n【选项】\n${optsTxt}`,
       `\n请按以下结构输出（简洁干脆、适合做考前复盘笔记，数学公式用标准 LaTeX）：`,
       `1. **3秒识别特征**：看到什么关键词/图形特征立刻锁定该考点；`,
@@ -6267,6 +6329,13 @@ input, select, textarea { font: inherit; color: inherit; }
     document.getElementById('mobileBackdrop').addEventListener('click', () => {
       document.getElementById('sidebar').classList.remove('mobile-open');
       document.getElementById('mobileBackdrop').hidden = true;
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 980) {
+        document.getElementById('sidebar')?.classList.remove('mobile-open');
+        const bd = document.getElementById('mobileBackdrop');
+        if (bd) bd.hidden = true;
+      }
     });
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';

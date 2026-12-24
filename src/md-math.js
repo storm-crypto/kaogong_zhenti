@@ -369,6 +369,9 @@
     function inlineFmt(str) {
       let s = escHtml(str);
 
+      // Restore non-breaking space entity (XSS-safe) before matching fill-in-the-blank tags
+      s = s.replace(/&amp;nbsp;/gi, '&nbsp;');
+
       // Escaped markdown punctuation (\* \_ \~ \` \# \[ \])
       const escChars = [];
       s = s.replace(/\\([\\*_~`#[\]()+\-.!>|])/g, (_, ch) => {
@@ -376,6 +379,25 @@
         escChars.push(ch);
         return `\uE002E${k}\uE003`;
       });
+
+      // Fill-in-the-blank underlines: <ins>&nbsp;...</ins> or <ins>_____</ins>
+      const blanks = [];
+      s = s.replace(/&lt;(ins|u)&gt;((?:&nbsp;|\s|_)+)&lt;\/\1&gt;/gi, (_, _tag, inner) => {
+        const normalized = inner.replace(/_/g, '&nbsp;');
+        const k = blanks.length;
+        blanks.push(`<ins class="md-blank">${normalized}</ins>`);
+        return `\uE002B${k}\uE003`;
+      });
+
+      // Safe inline HTML allowlist (<br>, <ins>, <u>, <sup>, <sub>, <mark>)
+      s = s.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+      s = s.replace(/&lt;(ins|u|sup|sub|mark)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, (_, tag, inner) => {
+        const t = tag.toLowerCase();
+        return `<${t}>${inner}</${t}>`;
+      });
+
+      // Restore pre-escaped &lt; / &gt; entities (after tag restoration so literal &lt;ins&gt; stays escaped)
+      s = s.replace(/&amp;(lt|gt);/gi, '&$1;');
 
       // Images ![alt](src)
       s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, rawSrc) => {
@@ -404,7 +426,8 @@
       // Strikethrough ~~...~~
       s = s.replace(/~~([^\n]+?)~~/g, '<del>$1</del>');
 
-      // Restore escaped punctuation
+      // Restore blank underlines & escaped punctuation
+      s = s.replace(/\uE002B(\d+)\uE003/g, (_, k) => blanks[Number(k)]);
       s = s.replace(/\uE002E(\d+)\uE003/g, (_, k) => escChars[Number(k)]);
       return restoreTokens(s);
     }
